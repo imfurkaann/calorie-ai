@@ -1,10 +1,8 @@
 """
 CaloriAI — Pydantic Schemas (Request/Response Models)
 =======================================================
-Minimal schema set: only what's needed for the direct
-image → AI analysis → response pipeline.
-
-No history, no auth, no task polling — just the result.
+Response format is designed to match exactly what the web client expects.
+Flat structure, no nested nutrition objects.
 """
 
 from datetime import datetime, timezone
@@ -14,71 +12,100 @@ from pydantic import BaseModel, Field
 
 
 # ──────────────────────────────────────────────────────────────
-# Nutrition Schemas
+# Internal Calculation Schemas (used by calorie_calculator.py)
 # ──────────────────────────────────────────────────────────────
 
 class MacroNutrients(BaseModel):
-    """Core macronutrient breakdown."""
-    calories_kcal: float = Field(..., ge=0, description="Total kilocalories")
-    protein_g: float = Field(..., ge=0, description="Protein in grams")
-    carbs_g: float = Field(..., ge=0, description="Total carbohydrates in grams")
-    fat_g: float = Field(..., ge=0, description="Total fat in grams")
-    fiber_g: Optional[float] = Field(None, ge=0, description="Dietary fiber in grams")
-    sugar_g: Optional[float] = Field(None, ge=0, description="Total sugar in grams")
-    sodium_mg: Optional[float] = Field(None, ge=0, description="Sodium in milligrams")
-    saturated_fat_g: Optional[float] = Field(None, ge=0, description="Saturated fat in grams")
+    """Core macronutrient breakdown — used internally for USDA enrichment."""
+    calories_kcal: float = Field(..., ge=0)
+    protein_g: float = Field(..., ge=0)
+    carbs_g: float = Field(..., ge=0)
+    fat_g: float = Field(..., ge=0)
+    fiber_g: Optional[float] = Field(None, ge=0)
+    sugar_g: Optional[float] = Field(None, ge=0)
+    sodium_mg: Optional[float] = Field(None, ge=0)
+    saturated_fat_g: Optional[float] = Field(None, ge=0)
 
 
 class ConfidenceInterval(BaseModel):
-    """Calorie estimation confidence range."""
+    """Calorie estimation confidence range — used internally."""
     min_calories: float = Field(..., ge=0)
     max_calories: float = Field(..., ge=0)
-    overall_confidence: float = Field(..., ge=0.0, le=1.0, description="0.0 = low, 1.0 = high")
-    confidence_label: str = Field(..., description="'Yüksek', 'Orta', or 'Düşük'")
+    overall_confidence: float = Field(..., ge=0.0, le=1.0)
+    confidence_label: str
 
 
 class DetectedFoodItemSchema(BaseModel):
-    """A single detected food item with its nutritional data."""
-    food_name: str = Field(..., description="Localized food name")
-    food_name_en: Optional[str] = Field(None, description="English food name")
-    estimated_weight_g: Optional[float] = Field(None, ge=0, description="Estimated weight in grams")
-    portion_description: Optional[str] = Field(None, description="Human-readable portion (e.g. '2 medium meatballs ~40g each')")
-    confidence: float = Field(..., ge=0.0, le=1.0, description="AI detection confidence score")
-    usda_fdc_id: Optional[int] = Field(None, description="USDA FoodData Central ID if matched")
-    usda_verified: bool = Field(default=False, description="Whether nutrition data is USDA-verified")
+    """Internal schema after USDA enrichment (not sent to client directly)."""
+    food_name: str
+    food_name_en: Optional[str] = None
+    estimated_weight_g: Optional[float] = None
+    portion_description: Optional[str] = None
+    confidence: float
+    usda_fdc_id: Optional[int] = None
+    usda_verified: bool = False
     nutrition: Optional[MacroNutrients] = None
 
 
 # ──────────────────────────────────────────────────────────────
-# Analysis Response Schema — the ONLY response from the API
+# API Response Schemas — exactly what the website receives
 # ──────────────────────────────────────────────────────────────
 
-class NutritionAnalysisResult(BaseModel):
+class FoodItemResponse(BaseModel):
     """
-    Full nutrition analysis result returned directly in the POST response.
-    No polling required — the result is synchronous.
+    A single food item in the final API response.
+    Flat structure — nutrition values are top-level (not nested).
+    Matches exactly what the web client expects.
     """
-    # Detected food items
-    detected_foods: List[DetectedFoodItemSchema] = Field(
+    name: str = Field(..., description="Food name in requested language")
+    name_en: Optional[str] = Field(None, description="English name")
+    count: Optional[int] = Field(None, description="Number of pieces/units visible")
+    size_category: Optional[str] = Field(None, description="small / medium / large / extra-large")
+    plate_fill_percentage: Optional[float] = Field(None, description="% of plate area this item occupies")
+    estimated_weight_g: Optional[float] = Field(None, description="Estimated total weight in grams")
+    portion_description: str = Field("", description="Human-readable portion (e.g. '2 medium meatballs ~40g each')")
+    confidence: float = Field(..., description="Detection confidence 0-1")
+    preparation_method: Optional[str] = Field(None, description="grilled / fried / boiled / raw etc.")
+    is_beverage: bool = Field(default=False)
+    # Flat nutrition values (USDA-verified or AI fallback)
+    calories_kcal: float = Field(..., ge=0, description="Total calories for this portion")
+    protein_g: float = Field(..., ge=0, description="Protein in grams")
+    carbs_g: float = Field(..., ge=0, description="Carbohydrates in grams")
+    fat_g: float = Field(..., ge=0, description="Fat in grams")
+
+
+class AnalysisResponse(BaseModel):
+    """
+    Final API response — sent directly to the website.
+    Structure mirrors the AI output with USDA-enriched nutrition values.
+    """
+    detected_foods: List[FoodItemResponse] = Field(
         default_factory=list,
-        description="All detected food items in the image",
+        description="All food items detected in the image",
     )
-
-    # Aggregated totals
-    total_nutrition: MacroNutrients
-    confidence_interval: ConfidenceInterval
-
-    # Analysis metadata
-    model_used: str = Field(..., description="AI model that performed the analysis")
-    processing_time_ms: int
+    image_quality: str = Field(
+        default="good",
+        description="excellent / good / fair / poor",
+    )
+    is_food_image: bool = Field(
+        default=True,
+        description="False if no food was detected",
+    )
+    plate_visible: bool = Field(
+        default=True,
+        description="Whether a plate/bowl was visible",
+    )
+    reference_object_visible: bool = Field(
+        default=False,
+        description="True if scale reference (fork, spoon, hand) was visible",
+    )
+    overall_meal_type: Optional[str] = Field(
+        None,
+        description="breakfast / lunch / dinner / snack",
+    )
     analysis_notes: Optional[str] = Field(
         None,
-        description="Caveats about this analysis (e.g. portion estimation method used)",
-    )
-
-    analyzed_at: datetime = Field(
-        default_factory=lambda: datetime.now(tz=timezone.utc),
-        description="UTC timestamp of the analysis",
+        description="Caveats about portion estimation method used",
     )
 
 
@@ -88,7 +115,7 @@ class NutritionAnalysisResult(BaseModel):
 
 class ServiceHealth(BaseModel):
     name: str
-    status: str  # "healthy" | "degraded" | "unhealthy"
+    status: str
     latency_ms: Optional[float] = None
     detail: Optional[str] = None
 
