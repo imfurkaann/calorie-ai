@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CaloriAI — Dashboard & Test Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090e;
+      --bg-sidebar: #0f0f18;
+      --card-bg: rgba(20, 20, 35, 0.6);
+      --card-border: rgba(255, 255, 255, 0.07);
+      --card-hover-border: rgba(124, 92, 252, 0.35);
+      
+      --accent: #7c5cfc;
+      --accent-gradient: linear-gradient(135deg, #7c5cfc 0%, #a855f7 100%);
+      --accent-light: rgba(124, 92, 252, 0.15);
+      
+      --teal: #14b8a6;
+      --teal-gradient: linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%);
+      --teal-light: rgba(20, 184, 166, 0.15);
+      
+      --orange: #f97316;
+      --orange-gradient: linear-gradient(135deg, #f97316 0%, #fb923c 100%);
+      
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      
+      --success: #10b981;
+      --error: #ef4444;
+      --warn: #f59e0b;
+      
+      --font-main: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    aside {
+      width: 280px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      position: fixed;
+      height: 100vh;
+      left: 0;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--accent-gradient);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 20px rgba(124, 92, 252, 0.3);
+    }
+
+    .logo-text h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 0%, #d8b4fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      display: block;
+      margin-top: 1px;
+    }
+
+    /* USER & API CARD */
+    .user-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 28px;
+    }
+
+    .user-card-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .api-key-input-container {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .api-key-input-container input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 12px;
+      font-family: var(--font-mono);
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .api-key-input-container input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(124, 92, 252, 0.15);
+    }
+
+    .btn-key-check {
+      width: 100%;
+      background: rgba(124, 92, 252, 0.1);
+      border: 1px solid rgba(124, 92, 252, 0.3);
+      color: #c084fc;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-key-check:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .user-plan-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .plan-chip {
+      background: rgba(34, 197, 94, 0.1);
+      color: var(--success);
+      padding: 2px 8px;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    /* NAV LINKS */
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .nav-item:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .nav-item.active {
+      color: white;
+      background: var(--accent-light);
+      border-left: 3px solid var(--accent);
+    }
+
+    .nav-item-icon {
+      font-size: 18px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      padding-top: 20px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    /* ── MAIN CONTENT AREA ── */
+    .content-wrapper {
+      margin-left: 280px;
+      flex: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      height: 70px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      background: rgba(9, 9, 14, 0.8);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+
+    .header-title h2 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .system-health-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 50px;
+      padding: 6px 16px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .system-health-indicator:hover {
+      border-color: var(--accent);
+    }
+
+    .health-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .health-dot.healthy {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    .health-dot.unhealthy {
+      background: var(--error);
+      box-shadow: 0 0 10px var(--error);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    main {
+      padding: 40px;
+      flex: 1;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── GENERAL CARD STYLING ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 24px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      border-color: var(--card-hover-border);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: white;
+    }
+
+    .card-title-icon {
+      font-size: 20px;
+    }
+
+    /* ── TAB 1: NEW ANALYSIS ── */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: 4fr 5fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1100px) {
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* UPLOAD ZONE */
+    #drop-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.1);
+      background: rgba(124, 92, 252, 0.02);
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    #drop-zone:hover, #drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(124, 92, 252, 0.06);
+    }
+
+    .upload-icon {
+      font-size: 52px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    #drop-zone p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    #drop-zone strong {
+      color: white;
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    /* IMAGE PREVIEW */
+    #image-preview {
+      display: none;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 12px;
+      border: 1px solid var(--card-border);
+    }
+
+    #image-preview img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .clear-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: var(--error);
+      border-color: var(--error);
+    }
+
+    /* FORM ELEMENTS */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .form-group select, .form-group input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group select:focus, .form-group input:focus {
+      border-color: var(--accent);
+    }
+
+    .form-group select option {
+      background: #0f0f18;
+      color: var(--text);
+    }
+
+    /* ANALYSIS BUTTON */
+    .btn-submit-analysis {
+      width: 100%;
+      background: var(--accent-gradient);
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s;
+      box-shadow: 0 4px 18px rgba(124, 92, 252, 0.2);
+    }
+
+    .btn-submit-analysis:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(124, 92, 252, 0.4);
+    }
+
+    .btn-submit-analysis:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* PROGRESS/STATUS BAR */
+    .status-panel {
+      display: none;
+      background: rgba(124, 92, 252, 0.04);
+      border: 1px solid rgba(124, 92, 252, 0.2);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+
+    .status-panel.visible {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-info {
+      flex: 1;
+    }
+
+    .status-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .status-text {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--teal) 100%);
+      width: 0%;
+      border-radius: 10px;
+      transition: width 0.4s ease;
+    }
+
+    /* SPINNER */
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── RESULTS LAYOUT ── */
+    #results-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 350px;
+      color: var(--text-muted);
+      text-align: center;
+      border: 1px dashed rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+    }
+
+    #results-placeholder .icon {
+      font-size: 54px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    #results-display {
+      display: none;
+    }
+
+    .calorie-hero {
+      text-align: center;
+      padding: 28px;
+      background: linear-gradient(135deg, rgba(124, 92, 252, 0.12) 0%, rgba(20, 184, 166, 0.06) 100%);
+      border: 1px solid rgba(124, 92, 252, 0.15);
+      border-radius: 18px;
+      margin-bottom: 24px;
+    }
+
+    .calorie-val {
+      font-size: 72px;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(135deg, #ffffff 0%, #a855f7 50%, #2dd4bf 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .calorie-label {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .calorie-range-chip {
+      display: inline-block;
+      margin-top: 10px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--card-border);
+      padding: 4px 12px;
+      border-radius: 50px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .confidence-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    .confidence-badge.high { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2); }
+    .confidence-badge.medium { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .confidence-badge.low { background: rgba(239, 110, 110, 0.12); color: #f87171; border: 1px solid rgba(239, 110, 110, 0.2); }
+
+    /* MACRONUTRIENT BARS */
+    .macros-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 600px) {
+      .macros-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .macro-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px 12px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+
+    .macro-item:hover {
+      transform: translateY(-2px);
+    }
+
+    .macro-weight {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .macro-name {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* DETECTED FOOD ITEMS LIST */
+    .food-section-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .detected-foods-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .detected-food-row {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: all 0.2s;
+    }
+
+    .detected-food-row:hover {
+      border-color: rgba(124, 92, 252, 0.25);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .food-left {
+      flex: 1;
+    }
+
+    .food-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .food-name {
+      font-weight: 600;
+      font-size: 15px;
+      color: white;
+    }
+
+    .usda-verified-pill {
+      background: rgba(20, 184, 166, 0.1);
+      color: var(--teal);
+      border: 1px solid rgba(20, 184, 166, 0.2);
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    .food-portion {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .confidence-meter-container {
+      margin-top: 8px;
+      max-width: 140px;
+    }
+
+    .confidence-meter-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .confidence-meter-track {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+    }
+
+    .confidence-meter-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--teal) 100%);
+      border-radius: 10px;
+    }
+
+    .food-right {
+      text-align: right;
+    }
+
+    .food-calories {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--teal);
+    }
+
+    .food-macros {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-family: var(--font-mono);
+    }
+
+    /* NOTES BOX */
+    .notes-box {
+      background: rgba(245, 158, 11, 0.06);
+      border: 1px solid rgba(245, 158, 11, 0.18);
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 13px;
+      color: #f59e0b;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    /* METADATA CHIPS */
+    .metadata-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .meta-chip {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .meta-chip span {
+      color: white;
+      font-weight: 500;
+    }
+
+    /* ── TAB 2: HISTORY ── */
+    .history-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+
+    .history-refresh-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .history-refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .history-table-container {
+      background: rgba(20, 20, 35, 0.3);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .history-table th {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 14px 20px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .history-table td {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      vertical-align: middle;
+    }
+
+    .history-table tbody tr {
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .history-table tbody tr:hover {
+      background: rgba(124, 92, 252, 0.03);
+    }
+
+    .history-table tbody tr.selected {
+      background: rgba(124, 92, 252, 0.07);
+      border-left: 2px solid var(--accent);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-badge.completed { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .status-badge.pending { background: rgba(245, 158, 11, 0.1); color: var(--warn); }
+    .status-badge.processing { background: rgba(59, 130, 246, 0.1); color: #60a5fa; }
+    .status-badge.failed { background: rgba(239, 68, 68, 0.1); color: var(--error); }
+
+    .history-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 10px;
+    }
+
+    .pagination-info {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .pagination-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-pagination {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      color: white;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-pagination:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-pagination:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .history-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .history-layout.with-detail {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 1000px) {
+      .history-layout.with-detail {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .history-detail-panel {
+      display: none;
+    }
+
+    .history-detail-panel.visible {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .history-detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .history-detail-header h3 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .btn-close-detail {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px;
+    }
+
+    .btn-close-detail:hover {
+      color: white;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* ── TAB 3: SYSTEM HEALTH ── */
+    .services-health-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 850px) {
+      .services-health-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .service-health-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .service-health-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .service-health-name {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: white;
+    }
+
+    .service-health-status {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 50px;
+      margin-bottom: 12px;
+    }
+
+    .service-health-status.healthy { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .service-health-status.degraded { background: rgba(245, 158, 11, 0.1); color: var(--warn); }
+    .service-health-status.unhealthy { background: rgba(239, 68, 68, 0.1); color: var(--error); }
+
+    .service-health-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      padding-top: 12px;
+      margin-top: 4px;
+    }
+
+    .error-container {
+      background: rgba(239, 68, 68, 0.07);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--error);
+      font-size: 14px;
+      margin-top: 20px;
+    }
+
+    .error-container code {
+      display: block;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #fca5a5;
+      white-space: pre-wrap;
+    }
+
+    /* ── TOAST MESSAGES ── */
+    #toast-container {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 380px;
+    }
+
+    .toast {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.3s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(100px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast.success { border-color: rgba(16, 185, 129, 0.4); color: var(--success); }
+    .toast.error { border-color: rgba(239, 68, 68, 0.4); color: var(--error); }
+    .toast.info { border-color: rgba(124, 92, 252, 0.4); color: #c084fc; }
+
+    .toast-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="logo-container">
+      <div class="logo-icon">🥗</div>
+      <div class="logo-text">
+        <h1>CaloriAI</h1>
+        <span>v1.0.0 API TESTER</span>
+      </div>
+    </div>
+
+    <!-- Local Developer Mode -->
+    <div class="user-card">
+      <div class="user-card-title">🔌 BAĞLANTI MODU</div>
+      <div style="font-size:12px; color:var(--teal); font-weight:600; display:flex; align-items:center; gap:6px;">
+        <span style="display:inline-block; width:6px; height:6px; background:var(--teal); border-radius:50%; box-shadow:0 0 6px var(--teal);"></span>
+        Yerel Geliştirici (Şifresiz)
+      </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <ul class="nav-list">
+      <li class="nav-item active" onclick="switchTab('tab-analysis', this)">
+        <span class="nav-item-icon">🔬</span>
+        <span>Yeni Analiz</span>
+      </li>
+      <li class="nav-item" onclick="switchTab('tab-history', this); loadHistory();">
+        <span class="nav-item-icon">📜</span>
+        <span>Analiz Geçmişi</span>
+      </li>
+      <li class="nav-item" onclick="switchTab('tab-health', this); checkSystemHealth();">
+        <span class="nav-item-icon">💓</span>
+        <span>Sistem Sağlığı</span>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <p>CaloriAI Development Panel</p>
+      <p style="margin-top:4px; font-family:var(--font-mono); opacity:0.5;">localhost:8000</p>
+    </div>
+  </aside>
+
+  <!-- WRAPPER -->
+  <div class="content-wrapper">
+    <!-- HEADER -->
+    <header>
+      <div class="header-title">
+        <h2 id="page-title">Yemek Analiz Laboratuvarı</h2>
+      </div>
+      <div class="system-health-indicator" onclick="switchTab('tab-health'); checkSystemHealth();">
+        <div class="health-dot" id="header-health-dot"></div>
+        <span id="header-health-text">Durum Yükleniyor...</span>
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main>
+      
+      <!-- 1. TAB: NEW ANALYSIS -->
+      <div id="tab-analysis" class="tab-content active">
+        <div class="analysis-grid">
+          
+          <!-- LEFT: UPLOAD AND SETTINGS -->
+          <div>
+            <div class="card">
+              <div class="card-title">
+                <span class="card-title-icon">📸</span>
+                <span>Yemek Görseli</span>
+              </div>
+              
+              <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+                <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/heic" />
+                <span class="upload-icon">🍽️</span>
+                <strong>Yemek resmini buraya sürükleyin</strong>
+                <p>veya tıklayıp seçin (JPEG, PNG, WebP, HEIC · Max 10MB)</p>
+              </div>
+
+              <div id="image-preview">
+                <img id="preview-img" src="" alt="Yüklenen Yemek Görseli" />
+                <button class="clear-btn" onclick="clearSelectedImage()">✕</button>
+              </div>
+
+              <button class="btn-submit-analysis" id="btn-analyze" onclick="startImageAnalysis()" style="margin-top: 20px;">
+                <span>🔬</span> Analiz Başlat
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT: RESULTS -->
+          <div>
+            <!-- STATUS POPUP -->
+            <div class="status-panel" id="analysis-status-panel">
+              <div class="spinner" id="status-spinner"></div>
+              <div class="status-info">
+                <div class="status-title">Analiz İşlemi</div>
+                <div class="status-text" id="status-message">İşlem kuyruğa alınıyor...</div>
+                <div class="progress-track">
+                  <div class="progress-bar" id="analysis-progress-bar"></div>
+                </div>
+              </div>
+              <div style="text-align: right; min-width: 80px;">
+                <div class="status-title" style="margin-bottom:0">Görev ID</div>
+                <code style="font-family:var(--font-mono); font-size:11px; color:var(--accent);" id="task-id-label">—</code>
+              </div>
+            </div>
+
+            <!-- RESULT CARD -->
+            <div class="card" style="min-height: 480px;">
+              <div class="card-title">
+                <span class="card-title-icon">📊</span>
+                <span>Besin Analiz Sonucu</span>
+              </div>
+              
+              <!-- Placeholder -->
+              <div id="results-placeholder">
+                <span class="icon">🥗</span>
+                <h3>Henüz Analiz Yapılmadı</h3>
+                <p style="max-width: 280px; margin-top: 8px; font-size: 13px;">Sol taraftan bir yemek fotoğrafı yükleyip analizi başlatın.</p>
+              </div>
+
+              <!-- Main Result Content -->
+              <div id="results-display">
+                <!-- Calorie Hero -->
+                <div class="calorie-hero">
+                  <div class="calorie-val" id="res-calories">0</div>
+                  <div class="calorie-label">Toplam Kalori (kcal)</div>
+                  <div class="calorie-range-chip" id="res-range">Aralık: 0 - 0 kcal</div>
+                  <div id="res-daily-pct" style="margin-top: 8px; font-size: 13px; color: var(--text-muted)"></div>
+                  <div>
+                    <span class="confidence-badge" id="res-confidence-badge">Yüksek Güven (%0)</span>
+                  </div>
+                </div>
+
+                <!-- Macros Grid -->
+                <div class="macros-grid">
+                  <div class="macro-item">
+                    <div class="macro-weight" style="color: #60a5fa;" id="res-macro-protein">0g</div>
+                    <div class="macro-name">Protein</div>
+                  </div>
+                  <div class="macro-item">
+                    <div class="macro-weight" style="color: #f59e0b;" id="res-macro-carbs">0g</div>
+                    <div class="macro-name">Karbonhidrat</div>
+                  </div>
+                  <div class="macro-item">
+                    <div class="macro-weight" style="color: #f97316;" id="res-macro-fat">0g</div>
+                    <div class="macro-name">Yağ</div>
+                  </div>
+                  <div class="macro-item">
+                    <div class="macro-weight" style="color: #10b981;" id="res-macro-fiber">0g</div>
+                    <div class="macro-name">Lif</div>
+                  </div>
+                </div>
+
+                <!-- Detected Foods -->
+                <div class="food-section-title">Tespit Edilen Yiyecekler</div>
+                <div class="detected-foods-container" id="res-foods-list">
+                  <!-- Row templates injected here -->
+                </div>
+
+                <!-- Caveat/Notes -->
+                <div class="notes-box" id="res-notes-box" style="display:none;"></div>
+
+                <!-- Metadata Row -->
+                <div class="metadata-chips">
+                  <div class="meta-chip">Model: <span id="res-meta-model">—</span></div>
+                  <div class="meta-chip">Süre: <span id="res-meta-time">—</span></div>
+                  <div class="meta-chip">Yiyecek Adeti: <span id="res-meta-count">0</span></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 2. TAB: HISTORY -->
+      <div id="tab-history" class="tab-content">
+        <div class="history-toolbar">
+          <div>
+            <span style="font-size:14px; color:var(--text-muted)">Kullanıcı analiz geçmişi:</span>
+          </div>
+          <button class="history-refresh-btn" onclick="loadHistory()">
+            <span>🔄</span> Listeyi Yenile
+          </button>
+        </div>
+
+        <div class="history-layout" id="history-layout-wrapper">
+          <!-- History List Panel -->
+          <div>
+            <div class="history-table-container">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>Tarih</th>
+                    <th>Öğün Türü</th>
+                    <th>Yiyecek Sayısı</th>
+                    <th>Toplam Kalori</th>
+                    <th>Durum</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body">
+                  <tr>
+                    <td colspan="5" class="empty-state">Yükleniyor...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination Control -->
+            <div class="history-pagination">
+              <div class="pagination-info" id="pagination-info-text">Gösterilen: 0 / 0 kayıt</div>
+              <div class="pagination-buttons">
+                <button class="btn-pagination" id="btn-prev-page" onclick="changeHistoryPage(-1)" disabled>Önceki</button>
+                <button class="btn-pagination" id="btn-next-page" onclick="changeHistoryPage(1)" disabled>Sonraki</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- History Detail Panel (loads next to it on larger screens) -->
+          <div class="history-detail-panel" id="history-detail-side-panel">
+            <div class="card" style="border-color: var(--accent);">
+              <div class="history-detail-header">
+                <h3 id="history-detail-title">Geçmiş Analiz Detayı</h3>
+                <button class="btn-close-detail" onclick="closeHistoryDetail()">✕</button>
+              </div>
+              <div id="history-detail-content">
+                <!-- Same structure as main results, will be rendered here dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. TAB: SYSTEM HEALTH -->
+      <div id="tab-health" class="tab-content">
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-icon">💓</span>
+            <span>Mikroservis Bağlantı Durumu</span>
+          </div>
+          
+          <div class="services-health-grid" id="services-health-container">
+            <!-- Loading indicator -->
+            <div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--text-muted);">
+              <div class="spinner" style="margin: 0 auto 16px auto;"></div>
+              Sistem sağlığı sorgulanıyor...
+            </div>
+          </div>
+
+          <div id="health-system-meta" style="display:none; margin-top:20px; padding-top:20px; border-top:1px solid var(--card-border);">
+            <div class="metadata-chips">
+              <div class="meta-chip">Ortam (Environment): <span id="health-meta-env">—</span></div>
+              <div class="meta-chip">API Versiyonu: <span id="health-meta-version">—</span></div>
+              <div class="meta-chip">Sunucu Zamanı: <span id="health-meta-time">—</span></div>
+            </div>
+          </div>
+
+          <div id="health-error-box" class="error-container" style="display:none;"></div>
+          
+          <button class="btn-submit-analysis" onclick="checkSystemHealth()" style="margin-top:24px; max-width:240px; background: rgba(255,255,255,0.03); border:1px solid var(--card-border); color:white; box-shadow:none;">
+            <span>🔄</span> Yeniden Kontrol Et
+          </button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    const API_BASE = 'http://localhost:8000/api/v1';
+    
+    // Application State
+    let state = {
+      currentTab: 'tab-analysis',
+      selectedFile: null,
+      pollingInterval: null,
+      history: {
+        page: 1,
+        pageSize: 10,
+        totalPages: 1,
+        totalItems: 0,
+        items: []
+      },
+      currentSelectedHistoryTask: null
+    };
+
+    // Initialize Page
+    window.addEventListener('load', () => {
+      setupDragAndDrop();
+      checkSystemHealth();
+      loadHistory(); // Auto-load history on launch!
+      
+      // Auto check health every 30 seconds
+      setInterval(checkSystemHealth, 30000);
+    });
+
+    // ── TABS NAVIGATION ────────────────────────────────────
+    function switchTab(tabId, el) {
+      // Hide all tabs
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      // Show target tab
+      document.getElementById(tabId).classList.add('active');
+      
+      // Update sidebar styling
+      if (el) {
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        el.classList.add('active');
+      }
+
+      state.currentTab = tabId;
+      
+      // Update page title
+      const titles = {
+        'tab-analysis': 'Yemek Analiz Laboratuvarı',
+        'tab-history': 'Analiz Geçmişi',
+        'tab-health': 'Sistem Sağlığı Kontrolü'
+      };
+      document.getElementById('page-title').textContent = titles[tabId] || 'CaloriAI';
+      
+      // Close history detail if leaving history tab
+      if (tabId !== 'tab-history') {
+        closeHistoryDetail();
+      }
+    }
+
+    // (Kimlik doğrulama kaldırıldı, yerel mod aktif)
+
+    // ── DRAG & DROP & FILE SELECTION ──────────────────────────
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('file-input');
+
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+      });
+
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        if (e.dataTransfer.files.length > 0) {
+          handleFileSelection(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener('change', e => {
+        if (e.target.files.length > 0) {
+          handleFileSelection(e.target.files[0]);
+        }
+      });
+    }
+
+    function handleFileSelection(file) {
+      if (!file.type.match('image.*')) {
+        showToast('Lütfen sadece resim dosyası seçin!', 'error');
+        return;
+      }
+      
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Dosya boyutu 10MB\'dan küçük olmalıdır!', 'error');
+        return;
+      }
+
+      state.selectedFile = file;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('preview-img').src = e.target.result;
+        document.getElementById('image-preview').style.display = 'block';
+        document.getElementById('drop-zone').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedImage() {
+      state.selectedFile = null;
+      document.getElementById('file-input').value = '';
+      document.getElementById('preview-img').src = '';
+      document.getElementById('image-preview').style.display = 'none';
+      document.getElementById('drop-zone').style.display = 'block';
+    }
+
+    // ── ANALYSIS SUBMIT & POLL ───────────────────────────────
+    async function startImageAnalysis() {
+      if (!state.selectedFile) {
+        showToast('Lütfen analiz edilecek bir yemek resmi yükleyin!', 'error');
+        return;
+      }
+
+      // UI state updates
+      const btn = document.getElementById('btn-analyze');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;"></div> Analiz Ediliyor...';
+
+      // Hide old results, show progress
+      document.getElementById('results-placeholder').style.display = 'flex';
+      document.getElementById('results-display').style.display = 'none';
+      
+      const statusPanel = document.getElementById('analysis-status-panel');
+      const progressBar = document.getElementById('analysis-progress-bar');
+      const statusMessage = document.getElementById('status-message');
+      const taskIdLabel = document.getElementById('task-id-label');
+      
+      statusPanel.classList.add('visible');
+      progressBar.style.width = '10%';
+      statusMessage.textContent = 'Sunucuya gönderiliyor...';
+      taskIdLabel.textContent = 'Hazırlanıyor...';
+
+      // Construct form data
+      const formData = new FormData();
+      formData.append('image', state.selectedFile);
+      formData.append('language', 'tr');
+
+      try {
+        const res = await fetch(`${API_BASE}/analyze`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data?.detail || data?.error?.message || `HTTP Hata ${res.status}`);
+        }
+
+        // Successfully queued Celery Task
+        const taskId = data.task_id;
+        taskIdLabel.textContent = taskId.substring(0, 8) + '...';
+        taskIdLabel.title = taskId;
+        
+        statusMessage.textContent = 'Kuyruğa alındı. Analiz başlıyor...';
+        progressBar.style.width = '25%';
+        
+        showToast('Analiz görevi oluşturuldu! ✅', 'success');
+        
+        // Poll status
+        pollTaskStatus(taskId);
+
+      } catch (err) {
+        showToast('Hata: ' + err.message, 'error');
+        resetAnalysisButton();
+        statusPanel.classList.remove('visible');
+      }
+    }
+
+    function pollTaskStatus(taskId) {
+      if (state.pollingInterval) clearInterval(state.pollingInterval);
+      
+      const progressBar = document.getElementById('analysis-progress-bar');
+      const statusMessage = document.getElementById('status-message');
+      let currentProgress = 25;
+
+      state.pollingInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/analyze/${taskId}`);
+          const data = await res.json();
+          
+          if (!res.ok) throw new Error(data?.detail || 'Durum sorgulanamadı.');
+
+          const status = data.status;
+
+          if (status === 'pending') {
+            statusMessage.textContent = 'Kuyrukta bekliyor...';
+            currentProgress = Math.min(currentProgress + 2, 40);
+          } else if (status === 'processing') {
+            statusMessage.textContent = 'Yemek taranıyor & besin değerleri ölçülüyor...';
+            currentProgress = Math.min(currentProgress + 8, 85);
+          } else if (status === 'completed') {
+            clearInterval(state.pollingInterval);
+            progressBar.style.width = '100%';
+            statusMessage.textContent = 'Tamamlandı!';
+            
+            setTimeout(() => {
+              document.getElementById('analysis-status-panel').classList.remove('visible');
+              renderNutritionResults(data.result, 'results-placeholder', 'results-display', 'res-');
+              resetAnalysisButton();
+            }, 600);
+            return;
+          } else if (status === 'failed') {
+            clearInterval(state.pollingInterval);
+            throw new Error(data.error || 'AI Analiz işlemi başarısız oldu.');
+          }
+
+          progressBar.style.width = currentProgress + '%';
+
+        } catch (err) {
+          clearInterval(state.pollingInterval);
+          resetAnalysisButton();
+          document.getElementById('analysis-status-panel').classList.remove('visible');
+          showToast('Analiz hatası: ' + err.message, 'error');
+        }
+      }, 1500);
+    }
+
+    function resetAnalysisButton() {
+      const btn = document.getElementById('btn-analyze');
+      btn.disabled = false;
+      btn.innerHTML = '<span>🔬</span> Analiz Başlat';
+    }
+
+    // ── RENDER NUTRITION RESULTS ─────────────────────────────
+    function renderNutritionResults(result, placeholderId, displayId, prefix) {
+      // Hide placeholder, show content
+      document.getElementById(placeholderId).style.display = 'none';
+      const container = document.getElementById(displayId);
+      container.style.display = 'block';
+
+      // Parse data
+      const tn = result.total_nutrition;
+      const ci = result.confidence_interval;
+
+      // Calories & Range
+      document.getElementById(`${prefix}calories`).textContent = Math.round(tn.calories_kcal);
+      document.getElementById(`${prefix}range`).textContent = `Aralık: ${Math.round(ci.min_calories)} — ${Math.round(ci.max_calories)} kcal`;
+
+      // Weight daily percentage
+      const dailyPctEl = document.getElementById(`${prefix}daily-pct`);
+      if (result.daily_calorie_percentage && dailyPctEl) {
+        dailyPctEl.innerHTML = `Kişisel günlük kalori ihtiyacınızın <strong style="color:var(--teal);">%${result.daily_calorie_percentage}</strong> kadarı`;
+        dailyPctEl.style.display = 'block';
+      } else if (dailyPctEl) {
+        dailyPctEl.style.display = 'none';
+      }
+
+      // Confidence Badge
+      const confBadge = document.getElementById(`${prefix}confidence-badge`);
+      const score = Math.round((ci.overall_confidence || 0) * 100);
+      const confLabel = ci.overall_confidence >= 0.85 ? 'high' : ci.overall_confidence >= 0.60 ? 'medium' : 'low';
+      
+      confBadge.className = `confidence-badge ${confLabel}`;
+      confBadge.textContent = `${ci.confidence_label || 'Güven'} · %${score}`;
+
+      // Macros
+      document.getElementById(`${prefix}macro-protein`).textContent = (tn.protein_g || 0).toFixed(1) + 'g';
+      document.getElementById(`${prefix}macro-carbs`).textContent = (tn.carbs_g || 0).toFixed(1) + 'g';
+      document.getElementById(`${prefix}macro-fat`).textContent = (tn.fat_g || 0).toFixed(1) + 'g';
+      document.getElementById(`${prefix}macro-fiber`).textContent = (tn.fiber_g || 0).toFixed(1) + 'g';
+
+      // Food items list
+      const foodsContainer = document.getElementById(`${prefix}foods-list`);
+      foodsContainer.innerHTML = '';
+
+      if (result.detected_foods && result.detected_foods.length > 0) {
+        result.detected_foods.forEach(food => {
+          const fn = food.nutrition || {};
+          const foodCal = fn.calories_kcal ? Math.round(fn.calories_kcal) : '—';
+          const p = fn.protein_g != null ? fn.protein_g.toFixed(1) + 'g' : '—';
+          const c = fn.carbs_g != null ? fn.carbs_g.toFixed(1) + 'g' : '—';
+          const f = fn.fat_g != null ? fn.fat_g.toFixed(1) + 'g' : '—';
+          const foodConf = Math.round((food.confidence || 0) * 100);
+          
+          const usdaPill = food.usda_verified ? `<span class="usda-verified-pill">✓ USDA</span>` : '';
+          
+          const rowHtml = `
+            <div class="detected-food-row">
+              <div class="food-left">
+                <div class="food-header">
+                  <span class="food-name">${food.food_name}</span>
+                  ${usdaPill}
+                </div>
+                <div class="food-portion">${food.portion_description || ''} ${food.estimated_weight_g ? `(${Math.round(food.estimated_weight_g)}g)` : ''}</div>
+                <div class="confidence-meter-container">
+                  <div class="confidence-meter-label">
+                    <span>Güven</span>
+                    <span>%${foodConf}</span>
+                  </div>
+                  <div class="confidence-meter-track">
+                    <div class="confidence-meter-bar" style="width: ${foodConf}%;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="food-right">
+                <div class="food-calories">${foodCal} <span style="font-size:11px;color:var(--text-muted);">kcal</span></div>
+                <div class="food-macros">P: ${p} | K: ${c} | Y: ${f}</div>
+              </div>
+            </div>
+          `;
+          foodsContainer.insertAdjacentHTML('beforeend', rowHtml);
+        });
+      } else {
+        foodsContainer.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">Hiçbir yiyecek tespit edilemedi.</div>';
+      }
+
+      // Notes
+      const notesBox = document.getElementById(`${prefix}notes-box`);
+      if (result.analysis_notes) {
+        notesBox.innerHTML = `💡 <strong>Analiz Notu:</strong> ${result.analysis_notes}`;
+        notesBox.style.display = 'block';
+      } else {
+        notesBox.style.display = 'none';
+      }
+
+      // Metadata
+      document.getElementById(`${prefix}meta-model`).textContent = result.model_used || '—';
+      document.getElementById(`${prefix}meta-time`).textContent = result.processing_time_ms ? `${result.processing_time_ms} ms` : '—';
+      document.getElementById(`${prefix}meta-count`).textContent = (result.detected_foods || []).length;
+    }
+
+    // ── TAB 2: HISTORY LIST & DETAILS ─────────────────────────
+    async function loadHistory(page = 1) {
+
+      state.history.page = page;
+      
+      const tbody = document.getElementById('history-table-body');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="empty-state">
+            <div class="spinner" style="margin: 0 auto 12px auto; width:18px; height:18px;"></div>
+            Analiz geçmişi yükleniyor...
+          </td>
+        </tr>
+      `;
+
+      try {
+        const res = await fetch(`${API_BASE}/history?page=${page}&page_size=${state.history.pageSize}`);
+        const responseData = await res.json();
+
+        if (!res.ok) throw new Error(responseData?.detail || 'Geçmiş kayıtlar yüklenemedi.');
+
+        const data = responseData.data;
+        const meta = responseData.meta;
+        
+        state.history.totalPages = meta.total_pages;
+        state.history.totalItems = meta.total;
+        state.history.items = data;
+
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Henüz hiçbir analiz kaydı bulunmuyor.</td></tr>';
+          updatePaginationUI();
+          return;
+        }
+
+        data.forEach(item => {
+          const formattedDate = new Date(item.created_at).toLocaleString('tr-TR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+          const calStr = item.total_calories != null ? `${Math.round(item.total_calories)} kcal` : '—';
+          const mealStr = item.meal_context ? item.meal_context.toUpperCase() : 'Belirtilmedi';
+          
+          let rowStatusClass = item.status === 'completed' ? 'completed' : 
+                               item.status === 'failed' ? 'failed' : 'processing';
+          let statusText = item.status === 'completed' ? 'TAMAMLANDI' :
+                           item.status === 'failed' ? 'BAŞARISIZ' : 'İŞLENİYOR';
+          
+          const tr = document.createElement('tr');
+          tr.setAttribute('data-task-id', item.task_id);
+          if (state.currentSelectedHistoryTask === item.task_id) {
+            tr.classList.add('selected');
+          }
+          
+          tr.innerHTML = `
+            <td>${formattedDate}</td>
+            <td><strong>${mealStr}</strong></td>
+            <td>${item.food_item_count} adet</td>
+            <td style="color:var(--teal); font-weight:600">${calStr}</td>
+            <td><span class="status-badge ${rowStatusClass}">${statusText}</span></td>
+          `;
+          
+          tr.addEventListener('click', () => {
+            document.querySelectorAll('#history-table-body tr').forEach(r => r.classList.remove('selected'));
+            tr.classList.add('selected');
+            loadHistoryDetail(item.task_id);
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        updatePaginationUI();
+
+      } catch (err) {
+        renderHistoryTableError('Hata: ' + err.message);
+      }
+    }
+
+    function renderHistoryTableError(errorMsg) {
+      const tbody = document.getElementById('history-table-body');
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state" style="color:var(--error);">❌ ${errorMsg}</td></tr>`;
+      updatePaginationUI();
+    }
+
+    function updatePaginationUI() {
+      const prevBtn = document.getElementById('btn-prev-page');
+      const nextBtn = document.getElementById('btn-next-page');
+      const infoText = document.getElementById('pagination-info-text');
+
+      prevBtn.disabled = state.history.page <= 1;
+      nextBtn.disabled = state.history.page >= state.history.totalPages;
+      
+      const start = (state.history.page - 1) * state.history.pageSize + (state.history.totalItems > 0 ? 1 : 0);
+      const end = Math.min(state.history.page * state.history.pageSize, state.history.totalItems);
+      
+      infoText.textContent = `Sayfa ${state.history.page} / ${state.history.totalPages} (Gösterilen: ${start}-${end} / Toplam ${state.history.totalItems})`;
+    }
+
+    function changeHistoryPage(delta) {
+      const targetPage = state.history.page + delta;
+      if (targetPage >= 1 && targetPage <= state.history.totalPages) {
+        loadHistory(targetPage);
+      }
+    }
+
+    async function loadHistoryDetail(taskId) {
+      state.currentSelectedHistoryTask = taskId;
+      
+      // Make space for the detail panel
+      document.getElementById('history-layout-wrapper').classList.add('with-detail');
+      const detailPanel = document.getElementById('history-detail-side-panel');
+      detailPanel.classList.add('visible');
+
+      const container = document.getElementById('history-detail-content');
+      container.innerHTML = `
+        <div style="padding:40px; text-align:center; color:var(--text-muted);">
+          <div class="spinner" style="margin:0 auto 12px auto;"></div>
+          Analiz detayları çekiliyor...
+        </div>
+      `;
+
+      try {
+        const res = await fetch(`${API_BASE}/analyze/${taskId}`);
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data?.detail || 'Detaylar çekilemedi.');
+
+        if (data.status !== 'completed') {
+          // If task is not completed, show simple status loading/failed
+          let statusLabel = data.status === 'failed' ? 'Başarısız' : 'Hâlâ İşleniyor...';
+          let errorText = data.error ? `<div class="error-container"><code>${data.error}</code></div>` : '';
+          
+          container.innerHTML = `
+            <div style="padding:20px; text-align:center;">
+              <span class="status-badge ${data.status}" style="font-size:14px; padding:8px 16px;">${statusLabel}</span>
+              <p style="margin-top:16px; font-size:13px; color:var(--text-muted);">Bu analiz görevinin sonucu henüz hazır değil.</p>
+              ${errorText}
+              ${data.status !== 'failed' ? `<button class="btn-key-check" style="margin-top:16px;" onclick="loadHistoryDetail('${taskId}')">Yenile</button>` : ''}
+            </div>
+          `;
+          return;
+        }
+
+        // Render full nutrition inside detail container
+        container.innerHTML = `
+          <div id="hist-display">
+            <!-- Calorie Hero -->
+            <div class="calorie-hero">
+              <div class="calorie-val" id="hist-calories">0</div>
+              <div class="calorie-label">Toplam Kalori (kcal)</div>
+              <div class="calorie-range-chip" id="hist-range">Aralık: 0 - 0 kcal</div>
+              <div id="hist-daily-pct" style="margin-top: 8px; font-size: 13px; color: var(--text-muted)"></div>
+              <div>
+                <span class="confidence-badge" id="hist-confidence-badge">Yüksek Güven</span>
+              </div>
+            </div>
+
+            <!-- Macros -->
+            <div class="macros-grid">
+              <div class="macro-item">
+                <div class="macro-weight" style="color: #60a5fa;" id="hist-macro-protein">0g</div>
+                <div class="macro-name">Protein</div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-weight" style="color: #f59e0b;" id="hist-macro-carbs">0g</div>
+                <div class="macro-name">Karbonhidrat</div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-weight" style="color: #f97316;" id="hist-macro-fat">0g</div>
+                <div class="macro-name">Yağ</div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-weight" style="color: #10b981;" id="hist-macro-fiber">0g</div>
+                <div class="macro-name">Lif</div>
+              </div>
+            </div>
+
+            <!-- Detected Foods -->
+            <div class="food-section-title">Tespit Edilen Yiyecekler</div>
+            <div class="detected-foods-container" id="hist-foods-list"></div>
+
+            <div class="notes-box" id="hist-notes-box" style="display:none;"></div>
+
+            <!-- Metadata Row -->
+            <div class="metadata-chips">
+              <div class="meta-chip">Model: <span id="hist-meta-model">—</span></div>
+              <div class="meta-chip">Süre: <span id="hist-meta-time">—</span></div>
+              <div class="meta-chip">Yiyecek Adeti: <span id="hist-meta-count">0</span></div>
+            </div>
+          </div>
+        `;
+
+        renderNutritionResults(data.result, 'hist-display', 'hist-display', 'hist-');
+
+      } catch (err) {
+        container.innerHTML = `<div class="error-container">Detaylar çekilirken hata oluştu:<br><code>${err.message}</code></div>`;
+      }
+    }
+
+    function closeHistoryDetail() {
+      state.currentSelectedHistoryTask = null;
+      document.getElementById('history-layout-wrapper').classList.remove('with-detail');
+      document.getElementById('history-detail-side-panel').classList.remove('visible');
+      document.querySelectorAll('#history-table-body tr').forEach(r => r.classList.remove('selected'));
+    }
+
+    // ── TAB 3: SYSTEM HEALTH CHECK ───────────────────────────
+    async function checkSystemHealth() {
+      // Clean previous UI classes
+      const headerHealthDot = document.getElementById('header-health-dot');
+      const headerHealthText = document.getElementById('header-health-text');
+      
+      headerHealthDot.className = 'health-dot';
+      headerHealthText.textContent = 'Kontrol ediliyor...';
+
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        const data = await res.json();
+
+        // Update Header Indicator
+        if (data.status === 'healthy') {
+          headerHealthDot.className = 'health-dot healthy';
+          headerHealthText.textContent = 'Sistemler Aktif';
+        } else {
+          headerHealthDot.className = 'health-dot unhealthy';
+          headerHealthText.textContent = 'Servis Sorunu Var';
+        }
+
+        // Only update full tab UI if on health tab
+        updateHealthTabUI(data);
+
+      } catch (err) {
+        headerHealthDot.className = 'health-dot unhealthy';
+        headerHealthText.textContent = 'API Bağlantısı Yok';
+        
+        if (state.currentTab === 'tab-health') {
+          document.getElementById('services-health-container').innerHTML = '';
+          const errorBox = document.getElementById('health-error-box');
+          errorBox.innerHTML = `
+            <strong>API sunucusuna bağlanılamadı.</strong> Sunucunun çalışıp çalışmadığını kontrol edin.
+            <code>FastAPI Sunucusu Çalıştırma Komutu:
+uvicorn app.main:app --reload --port 8000</code>
+          `;
+          errorBox.style.display = 'block';
+          document.getElementById('health-system-meta').style.display = 'none';
+        }
+      }
+    }
+
+    function updateHealthTabUI(data) {
+      const container = document.getElementById('services-health-container');
+      const errorBox = document.getElementById('health-error-box');
+      
+      container.innerHTML = '';
+      errorBox.style.display = 'none';
+
+      const serviceIcons = {
+        'postgresql': '🗄️',
+        'redis': '⚡',
+        'celery_workers': '⚙️'
+      };
+
+      const serviceNamesTr = {
+        'postgresql': 'PostgreSQL Veritabanı',
+        'redis': 'Redis Önbellek & Kuyruk',
+        'celery_workers': 'Celery Arka Plan İşçileri'
+      };
+
+      if (data.services && data.services.length > 0) {
+        data.services.forEach(svc => {
+          const icon = serviceIcons[svc.name] || '🔧';
+          const name = serviceNamesTr[svc.name] || svc.name;
+          const status = svc.status;
+          
+          let latencyStr = svc.latency_ms ? `${svc.latency_ms.toFixed(1)} ms` : 'N/A';
+          let statusLabel = status === 'healthy' ? 'AKTİF' : status === 'degraded' ? 'YAVAŞ' : 'DEVRE DIŞI';
+
+          const cardHtml = `
+            <div class="service-health-card">
+              <div class="service-health-icon">${icon}</div>
+              <div class="service-health-name">${name}</div>
+              <span class="service-health-status ${status}">${statusLabel}</span>
+              <div class="service-health-meta">
+                Gecikme: <strong>${latencyStr}</strong>
+                ${svc.detail ? `<div style="font-size:10px; margin-top:4px; opacity:0.6;">${svc.detail}</div>` : ''}
+              </div>
+            </div>
+          `;
+          container.insertAdjacentHTML('beforeend', cardHtml);
+        });
+      }
+
+      // Show Meta details
+      document.getElementById('health-meta-env').textContent = data.environment.toUpperCase();
+      document.getElementById('health-meta-version').textContent = data.version;
+      document.getElementById('health-meta-time').textContent = new Date(data.timestamp).toLocaleTimeString();
+      document.getElementById('health-system-meta').style.display = 'block';
+    }
+
+    // ── TOAST NOTIFICATION HELPER ─────────────────────────────
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      let icon = 'ℹ️';
+      if (type === 'success') icon = '✅';
+      if (type === 'error') icon = '❌';
+
+      toast.innerHTML = `
+        <span>${icon}</span>
+        <div>${message}</div>
+        <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+      `;
+
+      container.appendChild(toast);
+      
+      // Auto dismiss after 4 seconds
+      setTimeout(() => {
+        toast.style.animation = 'slideIn 0.3s ease reverse forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+  </script>
+</body>
+</html>
