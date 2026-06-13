@@ -56,5 +56,10 @@ logs/
 uploads/
 tmp/
 
+# === SQLite (local dev only) ===
+*.db
+*.db-shm
+*.db-wal
+
 # === Alembic ===
 # Don't ignore migrations, they should be committed
