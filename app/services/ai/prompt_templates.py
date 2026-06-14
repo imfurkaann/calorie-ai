@@ -61,6 +61,7 @@ Turkish, Japanese, Chinese, Indian, Italian, Mexican, American, Greek, French, M
 3. **Be conservative with confidence** — uncertain identification = lower confidence score
 4. **If NOT food**: set is_food_image=false, return empty detected_foods list
 5. **Partial items visible**: estimate the whole portion if partial view, note in analysis_notes
+6. **Cooked State in English Names**: For any cooked dish/ingredient (like rice, bulgur, pasta, meats, vegetables), ALWAYS include the cooked state (e.g., 'cooked rice', 'cooked bulgur', 'cooked pasta', 'grilled chicken') in the `name_en` field. NEVER use commas in `name_en` (use 'cooked rice' instead of 'rice, cooked').
 
 ## Output Quality Standards
 - estimated_weight_g: MUST reflect your visual count × size category, NOT a textbook serving
@@ -98,6 +99,7 @@ For EACH food item you identify, you MUST:
 3. Use reference objects (plate edge, utensils) to estimate grams
 4. Estimate the plate fill percentage this item occupies
 5. Calculate calories from your estimated weight — NOT from textbook defaults
+6. In name_en, always write cooked items with 'cooked' or their cooking method (e.g., 'cooked white rice', 'cooked pasta', 'grilled meatball') without using commas.
 
 portion_description MUST follow this format:
 "[count] [size] [food name] (~[weight_per_unit]g each)" — e.g. "2 medium meatballs (~40g each)" or "1 heaping tablespoon rice (~45g)"

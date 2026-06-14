@@ -52,6 +52,46 @@ class USDAClient:
         self._memory_cache: Dict[str, Tuple[dict, float]] = {}
         self._cache_ttl = 86400  # 24 hours
 
+    def _prepare_cooked_query(self, food_name: str) -> str:
+        """Ensure staple foods default to cooked query variations and remove punctuation."""
+        # Lowercase and strip punctuation/symbols (to prevent Elasticsearch syntax errors)
+        clean_name = food_name.lower().replace(",", " ").replace("-", " ").replace("(", " ").replace(")", " ")
+        clean_name = " ".join(clean_name.split())
+        
+        # List of staple foods that are dry/raw by default in USDA database
+        staples = {
+            "rice", "pasta", "bulgur", "lentil", "macaroni", "noodle", 
+            "spaghetti", "chickpea", "bean", "oat", "barley", "quinoa",
+            "wheat", "couscous", "semolina"
+        }
+        
+        # Check if any staple word is in the name
+        words = clean_name.split()
+        has_staple = any(word in staples for word in words)
+        
+        # Check if cooking state is already specified
+        cooking_terms = {"cooked", "boiled", "fried", "grilled", "baked", "roasted", "steamed", "prepared"}
+        has_cooking_state = any(term in words for term in cooking_terms)
+        
+        if has_staple and not has_cooking_state:
+            # Prepend 'cooked' for staple foods
+            clean_name = f"cooked {clean_name}"
+            
+        return clean_name
+
+    def _sort_foods_by_type_priority(self, foods: list[dict]) -> list[dict]:
+        """
+        Sort foods to prioritize natural/standard cooked foods over commercial brands.
+        Priority: Foundation (1) -> SR Legacy (2) -> Survey (FNDDS) (3) -> Branded (4) -> others (5)
+        """
+        priority = {
+            "Foundation": 1,
+            "SR Legacy": 2,
+            "Survey (FNDDS)": 3,
+            "Branded": 4
+        }
+        return sorted(foods, key=lambda f: priority.get(f.get("dataType", ""), 5))
+
     async def search_food(
         self,
         food_name: str,
@@ -67,13 +107,14 @@ class USDAClient:
         Returns:
             List of food search result dictionaries.
         """
+        # Clean query and add cooked state if needed
+        clean_query = self._prepare_cooked_query(food_name)
+
         params = {
-            "query": food_name,
+            "query": clean_query,
             "api_key": self._api_key,
             "pageSize": max_results,
             "dataType": "Foundation,SR Legacy,Survey (FNDDS),Branded",
-            "sortBy": "dataType.keyword",
-            "sortOrder": "asc",
         }
 
         try:
@@ -84,7 +125,10 @@ class USDAClient:
                 )
                 response.raise_for_status()
                 data = response.json()
-                return data.get("foods", [])
+                foods = data.get("foods", [])
+                
+                # Sort locally to prefer Foundation -> SR Legacy -> Survey -> Branded
+                return self._sort_foods_by_type_priority(foods)
 
         except httpx.TimeoutException:
             logger.warning("usda_search_timeout", food_name=food_name)
@@ -99,6 +143,7 @@ class USDAClient:
         except Exception as exc:
             logger.error("usda_search_error", food_name=food_name, error=str(exc))
             return []
+
 
     async def get_nutrients_for_food(
         self,
