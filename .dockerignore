@@ -1,0 +1,22 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.cloudrun.example
+__pycache__
+**/__pycache__
+*.pyc
+.venv
+venv
+.pytest_cache
+.coverage
+htmlcov/
+
+# Not needed in the runtime image
+tests/
+migrations/
+alembic.ini
+pytest.ini
+requirements-dev.txt
+test_frontend.html
+docker-compose.yml
