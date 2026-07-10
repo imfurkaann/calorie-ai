@@ -50,6 +50,7 @@ class CalorieCalculator:
         self,
         ai_analysis: AIImageAnalysis,
         language: str = "tr",
+        user_weight_kg: Optional[float] = None,
     ) -> dict:
         """
         Main calculation entry point.
@@ -57,6 +58,7 @@ class CalorieCalculator:
         Args:
             ai_analysis: Structured output from the VisionService.
             language: Language for display names.
+            user_weight_kg: Optional weight of the user in kg to calculate daily needs percentage.
 
         Returns:
             Dictionary containing all calculated nutrition data.
@@ -95,23 +97,42 @@ class CalorieCalculator:
             language=language,
         )
 
+        # Calculate daily calorie percentage based on user weight
+        daily_calorie_percentage = None
+        if user_weight_kg and user_weight_kg > 0:
+            daily_needs = user_weight_kg * _KCAL_PER_KG
+            daily_calorie_percentage = round((total_nutrition.calories_kcal / daily_needs) * 100, 2)
+
         return {
             "detected_foods": enriched_items,
             "total_nutrition": total_nutrition,
             "confidence_interval": confidence_interval,
             "analysis_notes": notes,
+            "daily_calorie_percentage": daily_calorie_percentage,
         }
+
 
     async def _enrich_all_with_usda(
         self,
         ai_foods: List[AIDetectedFoodItem],
     ) -> List[DetectedFoodItemSchema]:
         """
-        Concurrently enrich all AI-detected food items with USDA data.
-        Uses asyncio.gather for parallel database lookups.
+        Enrich all AI-detected food items with USDA data.
+        Uses a semaphore to execute requests sequentially with a small delay,
+        preventing USDA API / gateway concurrency and rate limit blocks (HTTP 400).
         """
-        tasks = [self._enrich_single_food(food) for food in ai_foods]
+        semaphore = asyncio.Semaphore(1)
+
+        async def _enrich_with_sem_and_delay(food):
+            async with semaphore:
+                result = await self._enrich_single_food(food)
+                # Wait 0.5 seconds between sequential requests to stay within WAF concurrency limits
+                await asyncio.sleep(0.5)
+                return result
+
+        tasks = [_enrich_with_sem_and_delay(food) for food in ai_foods]
         return await asyncio.gather(*tasks)
+
 
     async def _enrich_single_food(
         self,

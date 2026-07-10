@@ -61,6 +61,7 @@ Turkish, Japanese, Chinese, Indian, Italian, Mexican, American, Greek, French, M
 3. **Be conservative with confidence** — uncertain identification = lower confidence score
 4. **If NOT food**: set is_food_image=false, return empty detected_foods list
 5. **Partial items visible**: estimate the whole portion if partial view, note in analysis_notes
+6. **Cooked State in English Names**: For any cooked dish/ingredient (like rice, bulgur, pasta, meats, vegetables), ALWAYS include the cooked state (e.g., 'cooked rice', 'cooked bulgur', 'cooked pasta', 'grilled chicken') in the `name_en` field. NEVER use commas in `name_en` (use 'cooked rice' instead of 'rice, cooked').
 
 ## Output Quality Standards
 - estimated_weight_g: MUST reflect your visual count × size category, NOT a textbook serving
@@ -98,6 +99,7 @@ For EACH food item you identify, you MUST:
 3. Use reference objects (plate edge, utensils) to estimate grams
 4. Estimate the plate fill percentage this item occupies
 5. Calculate calories from your estimated weight — NOT from textbook defaults
+6. In name_en, always write cooked items with 'cooked' or their cooking method (e.g., 'cooked white rice', 'cooked pasta', 'grilled meatball') without using commas.
 
 portion_description MUST follow this format:
 "[count] [size] [food name] (~[weight_per_unit]g each)" — e.g. "2 medium meatballs (~40g each)" or "1 heaping tablespoon rice (~45g)"
@@ -105,70 +107,4 @@ portion_description MUST follow this format:
 Return only valid JSON matching the required schema."""
 
 
-# ──────────────────────────────────────────────────────────────
-# Few-Shot Example (token-efficient, demonstrates methodology)
-# ──────────────────────────────────────────────────────────────
 
-FEW_SHOT_EXAMPLES = [
-    {
-        "description": "Mixed plate: 2 meatballs, 1 spoon rice, side salad",
-        "assistant_response": {
-            "detected_foods": [
-                {
-                    "name": "Izgara Köfte",
-                    "name_en": "Grilled beef meatball",
-                    "count": 2,
-                    "size_category": "medium",
-                    "estimated_weight_g": 80.0,
-                    "plate_fill_percentage": 20,
-                    "portion_description": "2 medium grilled meatballs (~40g each)",
-                    "confidence": 0.93,
-                    "preparation_method": "grilled",
-                    "is_beverage": False,
-                    "calories_kcal": 208.0,
-                    "protein_g": 17.0,
-                    "carbs_g": 3.0,
-                    "fat_g": 14.0,
-                },
-                {
-                    "name": "Pilav",
-                    "name_en": "Cooked white rice",
-                    "count": 1,
-                    "size_category": "small",
-                    "estimated_weight_g": 45.0,
-                    "plate_fill_percentage": 10,
-                    "portion_description": "1 heaping tablespoon rice (~45g)",
-                    "confidence": 0.88,
-                    "preparation_method": "boiled",
-                    "is_beverage": False,
-                    "calories_kcal": 58.0,
-                    "protein_g": 1.1,
-                    "carbs_g": 13.0,
-                    "fat_g": 0.2,
-                },
-                {
-                    "name": "Marul Salatası",
-                    "name_en": "Lettuce salad",
-                    "count": 1,
-                    "size_category": "small",
-                    "estimated_weight_g": 30.0,
-                    "plate_fill_percentage": 15,
-                    "portion_description": "Small handful of lettuce leaves (~30g)",
-                    "confidence": 0.85,
-                    "preparation_method": "raw",
-                    "is_beverage": False,
-                    "calories_kcal": 5.0,
-                    "protein_g": 0.4,
-                    "carbs_g": 0.8,
-                    "fat_g": 0.1,
-                },
-            ],
-            "image_quality": "good",
-            "is_food_image": True,
-            "plate_visible": True,
-            "reference_object_visible": True,
-            "analysis_notes": "Portion estimated using plate edge (26cm standard plate). Meatball count confirmed: 2 pieces visible.",
-            "overall_meal_type": "lunch",
-        },
-    }
-]

@@ -11,6 +11,7 @@ LiteLLM provides a unified interface across OpenAI, Gemini, and Anthropic,
 automatically handling fallbacks when providers are unavailable.
 """
 
+import asyncio
 import base64
 import json
 import time
@@ -129,7 +130,7 @@ class VisionService:
                 timeout=settings.AI_TIMEOUT_SECONDS,
                 # Fallback models if primary fails
                 fallbacks=model_router.fallback_models,
-                response_format=AIImageAnalysis,
+                response_format={"type": "json_object"},
             )
 
             content = response.choices[0].message.content
@@ -169,7 +170,7 @@ class VisionService:
                 details={"model": model_selection.model_name},
             ) from exc
 
-    def analyze_image(
+    async def analyze_image(
         self,
         image_bytes: bytes,
         image_mime_type: str,
@@ -218,9 +219,11 @@ class VisionService:
             language=language,
         )
 
-        # 3. Call AI with retry logic
+        # 3. Call AI with retry logic — run in thread to avoid blocking event loop
         try:
-            raw_response, usage = self._call_ai_with_retry(model_selection, messages)
+            raw_response, usage = await asyncio.to_thread(
+                self._call_ai_with_retry, model_selection, messages
+            )
         except (litellm.RateLimitError, litellm.Timeout) as exc:
             raise AIAnalysisError(
                 "AI service is temporarily unavailable. Please try again in a moment.",
@@ -259,5 +262,6 @@ class VisionService:
         return analysis, usage
 
 
-# Module-level singleton for use in Celery tasks
+# Module-level singleton for use in endpoint
 vision_service = VisionService()
+

@@ -55,9 +55,9 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int = 5432
     POSTGRES_DB: str = "calori_tracker"
     POSTGRES_USER: str = "calori_user"
-    POSTGRES_PASSWORD: str
+    POSTGRES_PASSWORD: str = "change_me_in_production"
 
-    DATABASE_URL: str  # Full async URL: postgresql+asyncpg://...
+    DATABASE_URL: str = "sqlite+aiosqlite:///./dev.db"  # Override with postgresql+asyncpg://... in production
     DATABASE_POOL_SIZE: int = Field(default=10, ge=1, le=50)
     DATABASE_MAX_OVERFLOW: int = Field(default=10, ge=0, le=50)
     DATABASE_POOL_TIMEOUT: int = 30
