@@ -80,6 +80,11 @@ Upload a food image and receive an **instant** nutritional breakdown powered by:
     # ── Root endpoint ─────────────────────────────────────────
     @app.get("/", include_in_schema=False)
     async def root():
+        import os
+        from fastapi.responses import HTMLResponse
+        if os.path.exists("test_frontend.html"):
+            with open("test_frontend.html", "r", encoding="utf-8") as f:
+                return HTMLResponse(content=f.read())
         return {
             "service": settings.APP_NAME,
             "version": "1.0.0",

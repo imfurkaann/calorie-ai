@@ -143,6 +143,7 @@ async def analyze_food_image(
             confidence=enriched.confidence,
             preparation_method=ai_food.preparation_method,
             is_beverage=ai_food.is_beverage,
+            usda_verified=enriched.usda_verified,
             # Nutrition: USDA-verified if available, AI fallback otherwise
             calories_kcal=round(nutrition.calories_kcal, 1) if nutrition else 0.0,
             protein_g=round(nutrition.protein_g, 1) if nutrition else 0.0,
@@ -163,6 +164,9 @@ async def analyze_food_image(
 
     return AnalysisResponse(
         detected_foods=flat_foods,
+        total_nutrition=calc_result.get("total_nutrition"),
+        confidence_interval=calc_result.get("confidence_interval"),
+        daily_calorie_percentage=calc_result.get("daily_calorie_percentage"),
         image_quality=ai_analysis.image_quality,
         is_food_image=ai_analysis.is_food_image,
         plate_visible=ai_analysis.plate_visible,

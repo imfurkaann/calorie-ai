@@ -67,6 +67,7 @@ class FoodItemResponse(BaseModel):
     confidence: float = Field(..., description="Detection confidence 0-1")
     preparation_method: Optional[str] = Field(None, description="grilled / fried / boiled / raw etc.")
     is_beverage: bool = Field(default=False)
+    usda_verified: bool = Field(default=False, description="Whether the nutritional data is verified by USDA")
     # Flat nutrition values (USDA-verified or AI fallback)
     calories_kcal: float = Field(..., ge=0, description="Total calories for this portion")
     protein_g: float = Field(..., ge=0, description="Protein in grams")
@@ -82,6 +83,18 @@ class AnalysisResponse(BaseModel):
     detected_foods: List[FoodItemResponse] = Field(
         default_factory=list,
         description="All food items detected in the image",
+    )
+    total_nutrition: Optional[MacroNutrients] = Field(
+        None,
+        description="Aggregated macronutrients across all detected food items",
+    )
+    confidence_interval: Optional[ConfidenceInterval] = Field(
+        None,
+        description="Uncertainty bounds and confidence metrics for calorie calculation",
+    )
+    daily_calorie_percentage: Optional[float] = Field(
+        None,
+        description="Percentage of user's daily calorie needs this meal represents",
     )
     image_quality: str = Field(
         default="good",

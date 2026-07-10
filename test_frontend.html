@@ -1525,7 +1525,26 @@
       document.getElementById('drop-zone').style.display = 'block';
     }
 
-    // ── ANALYSIS SUBMIT & POLL ───────────────────────────────
+    // ── ANALYSIS SUBMIT & LOCAL HISTORY ───────────────────────
+    function saveToLocalHistory(taskId, result) {
+      try {
+        let history = JSON.parse(localStorage.getItem('calori_history') || '[]');
+        const record = {
+          task_id: taskId,
+          created_at: new Date().toISOString(),
+          meal_context: result.overall_meal_type || 'öğün',
+          food_item_count: result.detected_foods ? result.detected_foods.length : 0,
+          total_calories: result.total_nutrition ? result.total_nutrition.calories_kcal : 0,
+          status: 'completed',
+          result: result
+        };
+        history.unshift(record);
+        localStorage.setItem('calori_history', JSON.stringify(history));
+      } catch (e) {
+        console.error('Error saving history to localStorage', e);
+      }
+    }
+
     async function startImageAnalysis() {
       if (!state.selectedFile) {
         showToast('Lütfen analiz edilecek bir yemek resmi yükleyin!', 'error');
@@ -1557,6 +1576,9 @@
       formData.append('language', 'tr');
 
       try {
+        progressBar.style.width = '40%';
+        statusMessage.textContent = 'Yemek taranıyor & besin değerleri ölçülüyor...';
+
         const res = await fetch(`${API_BASE}/analyze`, {
           method: 'POST',
           body: formData
@@ -1568,73 +1590,28 @@
           throw new Error(data?.detail || data?.error?.message || `HTTP Hata ${res.status}`);
         }
 
-        // Successfully queued Celery Task
-        const taskId = data.task_id;
+        const taskId = 'cai_' + Math.random().toString(36).substr(2, 9);
         taskIdLabel.textContent = taskId.substring(0, 8) + '...';
         taskIdLabel.title = taskId;
+
+        progressBar.style.width = '100%';
+        statusMessage.textContent = 'Tamamlandı!';
         
-        statusMessage.textContent = 'Kuyruğa alındı. Analiz başlıyor...';
-        progressBar.style.width = '25%';
+        saveToLocalHistory(taskId, data);
+        showToast('Analiz başarıyla tamamlandı! ✅', 'success');
         
-        showToast('Analiz görevi oluşturuldu! ✅', 'success');
-        
-        // Poll status
-        pollTaskStatus(taskId);
+        setTimeout(() => {
+          document.getElementById('analysis-status-panel').classList.remove('visible');
+          renderNutritionResults(data, 'results-placeholder', 'results-display', 'res-');
+          resetAnalysisButton();
+          loadHistory(); // Reload history list tab
+        }, 600);
 
       } catch (err) {
         showToast('Hata: ' + err.message, 'error');
         resetAnalysisButton();
         statusPanel.classList.remove('visible');
       }
-    }
-
-    function pollTaskStatus(taskId) {
-      if (state.pollingInterval) clearInterval(state.pollingInterval);
-      
-      const progressBar = document.getElementById('analysis-progress-bar');
-      const statusMessage = document.getElementById('status-message');
-      let currentProgress = 25;
-
-      state.pollingInterval = setInterval(async () => {
-        try {
-          const res = await fetch(`${API_BASE}/analyze/${taskId}`);
-          const data = await res.json();
-          
-          if (!res.ok) throw new Error(data?.detail || 'Durum sorgulanamadı.');
-
-          const status = data.status;
-
-          if (status === 'pending') {
-            statusMessage.textContent = 'Kuyrukta bekliyor...';
-            currentProgress = Math.min(currentProgress + 2, 40);
-          } else if (status === 'processing') {
-            statusMessage.textContent = 'Yemek taranıyor & besin değerleri ölçülüyor...';
-            currentProgress = Math.min(currentProgress + 8, 85);
-          } else if (status === 'completed') {
-            clearInterval(state.pollingInterval);
-            progressBar.style.width = '100%';
-            statusMessage.textContent = 'Tamamlandı!';
-            
-            setTimeout(() => {
-              document.getElementById('analysis-status-panel').classList.remove('visible');
-              renderNutritionResults(data.result, 'results-placeholder', 'results-display', 'res-');
-              resetAnalysisButton();
-            }, 600);
-            return;
-          } else if (status === 'failed') {
-            clearInterval(state.pollingInterval);
-            throw new Error(data.error || 'AI Analiz işlemi başarısız oldu.');
-          }
-
-          progressBar.style.width = currentProgress + '%';
-
-        } catch (err) {
-          clearInterval(state.pollingInterval);
-          resetAnalysisButton();
-          document.getElementById('analysis-status-panel').classList.remove('visible');
-          showToast('Analiz hatası: ' + err.message, 'error');
-        }
-      }, 1500);
     }
 
     function resetAnalysisButton() {
@@ -1651,8 +1628,8 @@
       container.style.display = 'block';
 
       // Parse data
-      const tn = result.total_nutrition;
-      const ci = result.confidence_interval;
+      const tn = result.total_nutrition || { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0 };
+      const ci = result.confidence_interval || { min_calories: 0, max_calories: 0, overall_confidence: 0, confidence_label: 'Orta Güven' };
 
       // Calories & Range
       document.getElementById(`${prefix}calories`).textContent = Math.round(tn.calories_kcal);
@@ -1688,10 +1665,11 @@
       if (result.detected_foods && result.detected_foods.length > 0) {
         result.detected_foods.forEach(food => {
           const fn = food.nutrition || {};
-          const foodCal = fn.calories_kcal ? Math.round(fn.calories_kcal) : '—';
-          const p = fn.protein_g != null ? fn.protein_g.toFixed(1) + 'g' : '—';
-          const c = fn.carbs_g != null ? fn.carbs_g.toFixed(1) + 'g' : '—';
-          const f = fn.fat_g != null ? fn.fat_g.toFixed(1) + 'g' : '—';
+          const foodName = food.food_name || food.name;
+          const foodCal = food.calories_kcal !== undefined ? Math.round(food.calories_kcal) : (fn.calories_kcal ? Math.round(fn.calories_kcal) : '—');
+          const p = food.protein_g !== undefined ? food.protein_g.toFixed(1) + 'g' : (fn.protein_g != null ? fn.protein_g.toFixed(1) + 'g' : '—');
+          const c = food.carbs_g !== undefined ? food.carbs_g.toFixed(1) + 'g' : (fn.carbs_g != null ? fn.carbs_g.toFixed(1) + 'g' : '—');
+          const f = food.fat_g !== undefined ? food.fat_g.toFixed(1) + 'g' : (fn.fat_g != null ? fn.fat_g.toFixed(1) + 'g' : '—');
           const foodConf = Math.round((food.confidence || 0) * 100);
           
           const usdaPill = food.usda_verified ? `<span class="usda-verified-pill">✓ USDA</span>` : '';
@@ -1700,7 +1678,7 @@
             <div class="detected-food-row">
               <div class="food-left">
                 <div class="food-header">
-                  <span class="food-name">${food.food_name}</span>
+                  <span class="food-name">${foodName}</span>
                   ${usdaPill}
                 </div>
                 <div class="food-portion">${food.portion_description || ''} ${food.estimated_weight_g ? `(${Math.round(food.estimated_weight_g)}g)` : ''}</div>
@@ -1743,7 +1721,6 @@
 
     // ── TAB 2: HISTORY LIST & DETAILS ─────────────────────────
     async function loadHistory(page = 1) {
-
       state.history.page = page;
       
       const tbody = document.getElementById('history-table-body');
@@ -1757,26 +1734,32 @@
       `;
 
       try {
-        const res = await fetch(`${API_BASE}/history?page=${page}&page_size=${state.history.pageSize}`);
-        const responseData = await res.json();
+        let history = [];
+        try {
+          history = JSON.parse(localStorage.getItem('calori_history') || '[]');
+        } catch (e) {
+          console.error(e);
+        }
 
-        if (!res.ok) throw new Error(responseData?.detail || 'Geçmiş kayıtlar yüklenemedi.');
-
-        const data = responseData.data;
-        const meta = responseData.meta;
+        const totalItems = history.length;
+        const totalPages = Math.ceil(totalItems / state.history.pageSize) || 1;
         
-        state.history.totalPages = meta.total_pages;
-        state.history.totalItems = meta.total;
-        state.history.items = data;
+        state.history.totalPages = totalPages;
+        state.history.totalItems = totalItems;
+
+        const start = (page - 1) * state.history.pageSize;
+        const end = start + state.history.pageSize;
+        const pageItems = history.slice(start, end);
+        state.history.items = pageItems;
 
         tbody.innerHTML = '';
-        if (data.length === 0) {
+        if (pageItems.length === 0) {
           tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Henüz hiçbir analiz kaydı bulunmuyor.</td></tr>';
           updatePaginationUI();
           return;
         }
 
-        data.forEach(item => {
+        pageItems.forEach(item => {
           const formattedDate = new Date(item.created_at).toLocaleString('tr-TR', {
             day: '2-digit', month: '2-digit', year: 'numeric',
             hour: '2-digit', minute: '2-digit'
@@ -1863,28 +1846,18 @@
       `;
 
       try {
-        const res = await fetch(`${API_BASE}/analyze/${taskId}`);
-        const data = await res.json();
-
-        if (!res.ok) throw new Error(data?.detail || 'Detaylar çekilemedi.');
-
-        if (data.status !== 'completed') {
-          // If task is not completed, show simple status loading/failed
-          let statusLabel = data.status === 'failed' ? 'Başarısız' : 'Hâlâ İşleniyor...';
-          let errorText = data.error ? `<div class="error-container"><code>${data.error}</code></div>` : '';
-          
-          container.innerHTML = `
-            <div style="padding:20px; text-align:center;">
-              <span class="status-badge ${data.status}" style="font-size:14px; padding:8px 16px;">${statusLabel}</span>
-              <p style="margin-top:16px; font-size:13px; color:var(--text-muted);">Bu analiz görevinin sonucu henüz hazır değil.</p>
-              ${errorText}
-              ${data.status !== 'failed' ? `<button class="btn-key-check" style="margin-top:16px;" onclick="loadHistoryDetail('${taskId}')">Yenile</button>` : ''}
-            </div>
-          `;
-          return;
+        let history = [];
+        try {
+          history = JSON.parse(localStorage.getItem('calori_history') || '[]');
+        } catch (e) {
+          console.error(e);
+        }
+        
+        const item = history.find(h => h.task_id === taskId);
+        if (!item) {
+          throw new Error('Kayıt bulunamadı.');
         }
 
-        // Render full nutrition inside detail container
         container.innerHTML = `
           <div id="hist-display">
             <!-- Calorie Hero -->
@@ -1933,7 +1906,7 @@
           </div>
         `;
 
-        renderNutritionResults(data.result, 'hist-display', 'hist-display', 'hist-');
+        renderNutritionResults(item.result, 'hist-display', 'hist-display', 'hist-');
 
       } catch (err) {
         container.innerHTML = `<div class="error-container">Detaylar çekilirken hata oluştu:<br><code>${err.message}</code></div>`;
@@ -1998,21 +1971,25 @@ uvicorn app.main:app --reload --port 8000</code>
       errorBox.style.display = 'none';
 
       const serviceIcons = {
+        'calori_ai': '🥗',
         'postgresql': '🗄️',
         'redis': '⚡',
         'celery_workers': '⚙️'
       };
 
       const serviceNamesTr = {
+        'calori_ai': 'CaloriAI API Servisi',
         'postgresql': 'PostgreSQL Veritabanı',
         'redis': 'Redis Önbellek & Kuyruk',
         'celery_workers': 'Celery Arka Plan İşçileri'
       };
 
+      // Add the active API service card
       if (data.services && data.services.length > 0) {
         data.services.forEach(svc => {
-          const icon = serviceIcons[svc.name] || '🔧';
-          const name = serviceNamesTr[svc.name] || svc.name;
+          const nameKey = svc.name === 'calori_ai' ? 'calori_ai' : svc.name;
+          const icon = serviceIcons[nameKey] || '🔧';
+          const name = serviceNamesTr[nameKey] || svc.name;
           const status = svc.status;
           
           let latencyStr = svc.latency_ms ? `${svc.latency_ms.toFixed(1)} ms` : 'N/A';
@@ -2032,6 +2009,25 @@ uvicorn app.main:app --reload --port 8000</code>
           container.insertAdjacentHTML('beforeend', cardHtml);
         });
       }
+
+      // Add stateless dummy services to explain they are not active in this build
+      const statelessServices = ['postgresql', 'redis', 'celery_workers'];
+      statelessServices.forEach(svcName => {
+        if (data.services && data.services.some(s => s.name === svcName)) return;
+        const icon = serviceIcons[svcName] || '🔧';
+        const name = serviceNamesTr[svcName] || svcName;
+        const cardHtml = `
+          <div class="service-health-card" style="opacity: 0.6;">
+            <div class="service-health-icon">${icon}</div>
+            <div class="service-health-name">${name}</div>
+            <span class="service-health-status" style="background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px;">MİNİMAL</span>
+            <div class="service-health-meta">
+              Durum: <strong>Devre Dışı (Stateless Mod)</strong>
+            </div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', cardHtml);
+      });
 
       // Show Meta details
       document.getElementById('health-meta-env').textContent = data.environment.toUpperCase();
