@@ -107,7 +107,7 @@ async def analyze_food_image(
 
     # ── 4. Run AI vision analysis ─────────────────────────────
     try:
-        ai_analysis, usage = vision_service.analyze_image(
+        ai_analysis, usage = await vision_service.analyze_image(
             image_bytes=processed_bytes,
             image_mime_type=mime_type,
             image_size_bytes=original_size,

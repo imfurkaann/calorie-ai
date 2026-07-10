@@ -6,14 +6,10 @@ fastapi==0.115.12
 uvicorn[standard]==0.34.3
 gunicorn==23.0.0
 
-# ===== ASYNC TASK QUEUE =====
-celery[redis]==5.5.3
-flower==2.0.1
-redis==5.2.1
-
 # ===== DATABASE =====
 sqlalchemy[asyncio]==2.0.41
 asyncpg==0.30.0
+aiosqlite==0.22.1
 alembic==1.15.2
 
 # ===== AI PROVIDERS (LiteLLM Gateway) =====
@@ -27,9 +23,8 @@ python-magic-bin==0.4.14; sys_platform == "win32"
 python-magic==0.4.27; sys_platform != "win32"
 imagehash==4.3.1
 
-# ===== NUTRITION DATABASES =====
+# ===== NUTRITION API =====
 httpx==0.28.1
-aiohttp==3.11.18
 
 # ===== CONFIGURATION & VALIDATION =====
 pydantic==2.11.5
@@ -38,7 +33,7 @@ python-dotenv==1.1.0
 
 # ===== SECURITY & AUTH =====
 python-jose[cryptography]==3.5.0
-passlib[bcrypt]==1.7.4
+bcrypt==4.2.1
 python-multipart==0.0.20
 
 # ===== RATE LIMITING =====
@@ -47,14 +42,6 @@ slowapi==0.1.9
 # ===== LOGGING & OBSERVABILITY =====
 structlog==25.3.0
 sentry-sdk[fastapi]==2.29.1
-
-# ===== TESTING =====
-pytest==8.3.5
-pytest-asyncio==0.26.0
-pytest-cov==6.1.0
-httpx==0.28.1
-factory-boy==3.3.3
-aiosqlite==0.22.1
 
 # ===== UTILITIES =====
 python-dateutil==2.9.0.post0

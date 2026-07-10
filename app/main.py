@@ -53,9 +53,9 @@ Upload a food image and receive an **instant** nutritional breakdown powered by:
 `POST /api/v1/analyze` with your food image → receive full calorie breakdown immediately.
         """,
         version="1.0.0",
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if not settings.is_production else None,
+        redoc_url="/redoc" if not settings.is_production else None,
+        openapi_url="/openapi.json" if not settings.is_production else None,
         lifespan=lifespan,
     )
 

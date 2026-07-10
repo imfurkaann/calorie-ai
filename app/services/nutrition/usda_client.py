@@ -9,8 +9,7 @@ especially for American and common international foods.
 
 Rate Limit: 1,000 requests/hour (free tier)
 We mitigate this with:
-1. PostgreSQL-level DB cache (NutrientCache model)
-2. In-memory cache for the current process lifetime
+1. In-memory cache for the current process lifetime
 """
 
 import asyncio
@@ -42,7 +41,7 @@ _USDA_NUTRIENT_IDS = {
 class USDAClient:
     """
     Async HTTP client for the USDA FoodData Central API.
-    Uses httpx for async requests with connection pooling.
+    Uses a persistent httpx.AsyncClient for connection pooling.
     """
 
     def __init__(self):
@@ -51,6 +50,22 @@ class USDAClient:
         # Simple in-process cache: food_name -> (nutrient_data, timestamp)
         self._memory_cache: Dict[str, Tuple[dict, float]] = {}
         self._cache_ttl = 86400  # 24 hours
+        # Persistent HTTP client with connection pooling
+        self._http_client: Optional[httpx.AsyncClient] = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        """Get or create the persistent HTTP client."""
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(
+                timeout=10.0,
+                limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
+            )
+        return self._http_client
+
+    async def close(self) -> None:
+        """Close the HTTP client gracefully."""
+        if self._http_client and not self._http_client.is_closed:
+            await self._http_client.aclose()
 
     def _prepare_cooked_query(self, food_name: str) -> str:
         """Ensure staple foods default to cooked query variations and remove punctuation."""
@@ -118,17 +133,17 @@ class USDAClient:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(
-                    f"{self._base_url}/foods/search",
-                    params=params,
-                )
-                response.raise_for_status()
-                data = response.json()
-                foods = data.get("foods", [])
-                
-                # Sort locally to prefer Foundation -> SR Legacy -> Survey -> Branded
-                return self._sort_foods_by_type_priority(foods)
+            client = self._get_client()
+            response = await client.get(
+                f"{self._base_url}/foods/search",
+                params=params,
+            )
+            response.raise_for_status()
+            data = response.json()
+            foods = data.get("foods", [])
+            
+            # Sort locally to prefer Foundation -> SR Legacy -> Survey -> Branded
+            return self._sort_foods_by_type_priority(foods)
 
         except httpx.TimeoutException:
             logger.warning("usda_search_timeout", food_name=food_name)
@@ -201,13 +216,13 @@ class USDAClient:
     async def _get_food_details(self, fdc_id: int) -> Optional[dict]:
         """Fetch detailed nutrient data for a specific FDC food ID."""
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(
-                    f"{self._base_url}/food/{fdc_id}",
-                    params={"api_key": self._api_key},
-                )
-                response.raise_for_status()
-                return response.json()
+            client = self._get_client()
+            response = await client.get(
+                f"{self._base_url}/food/{fdc_id}",
+                params={"api_key": self._api_key},
+            )
+            response.raise_for_status()
+            return response.json()
         except Exception as exc:
             logger.warning("usda_detail_error", fdc_id=fdc_id, error=str(exc))
             return None
@@ -251,3 +266,4 @@ class USDAClient:
 
 # Module-level singleton
 usda_client = USDAClient()
+

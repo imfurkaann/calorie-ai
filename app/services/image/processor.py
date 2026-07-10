@@ -15,7 +15,6 @@ Security Pipeline:
 """
 
 import io
-import struct
 from typing import Optional, Tuple
 
 from PIL import ExifTags, Image, UnidentifiedImageError

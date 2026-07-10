@@ -60,11 +60,8 @@ async def main():
     print("-"*60)
 
     print("\n🚀 Next Steps:")
-    print("   1. Start Docker services: docker-compose up -d")
-    print("   2. Run migrations:        .venv\\Scripts\\alembic upgrade head")
-    print("   3. Start API:             .venv\\Scripts\\uvicorn app.main:app --reload")
-    print("   4. Start Celery worker:   .venv\\Scripts\\celery -A app.tasks.celery_app worker -l info")
-    print("   5. Open API docs:         http://localhost:8000/docs")
+    print("   1. Start API:             .venv\\Scripts\\uvicorn app.main:app --reload")
+    print("   2. Open API docs:         http://localhost:8000/docs (only in development)")
     print("\n")
 
 

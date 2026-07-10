@@ -1,62 +1,17 @@
-version: "3.9"
+# CaloriAI — Docker Compose Configuration
+# Since the application is now completely stateless (no DB, Celery, or Redis),
+# this file can be used to run the FastAPI application itself once a Dockerfile is provided.
 
 services:
-  # ─────────────────────────────────────────────
-  # PostgreSQL Database
-  # ─────────────────────────────────────────────
-  postgres:
-    image: postgres:16-alpine
-    container_name: calori_postgres
+  web:
+    build: .
+    container_name: calori_api
     restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-calori_tracker}
-      POSTGRES_USER: ${POSTGRES_USER:-calori_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-calori_pass_change_me}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-calori_user} -d ${POSTGRES_DB:-calori_tracker}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # ─────────────────────────────────────────────
-  # Redis (Broker + Cache + Rate Limiting)
-  # ─────────────────────────────────────────────
-  redis:
-    image: redis:7.2-alpine
-    container_name: calori_redis
-    restart: unless-stopped
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --save 60 1
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # ─────────────────────────────────────────────
-  # Flower — Celery Task Monitor (Dev Only)
-  # ─────────────────────────────────────────────
-  flower:
-    image: mher/flower:2.0.1
-    container_name: calori_flower
-    restart: unless-stopped
-    command: celery flower --broker=${CELERY_BROKER_URL:-redis://redis:6379/1} --port=5555
-    ports:
-      - "5555:5555"
-    depends_on:
-      redis:
-        condition: service_healthy
-    environment:
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
-
-volumes:
-  postgres_data:
-  redis_data:
+      - APP_ENV=production
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - USDA_API_KEY=${USDA_API_KEY}
+    env_file:
+      - .env
