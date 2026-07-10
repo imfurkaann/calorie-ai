@@ -22,7 +22,9 @@ class AIDetectedFoodItem(BaseModel):
     """
     name: str = Field(
         ...,
-        validation_alias=AliasChoices("name", "food_name"),
+        # "name_tr": gpt-4o, Türkçe yanıt istendiğinde name_en'e simetri kurup
+        # bu alanı üretebiliyor (json_object modu alan adlarını zorlamıyor)
+        validation_alias=AliasChoices("name", "food_name", "name_tr", "food_name_tr"),
         description="Food name in the requested language",
     )
     name_en: Optional[str] = Field(

@@ -67,6 +67,34 @@ Turkish, Japanese, Chinese, Indian, Italian, Mexican, American, Greek, French, M
 - estimated_weight_g: MUST reflect your visual count × size category, NOT a textbook serving
 - portion_description: MUST include piece count and size (e.g. "2 medium-sized meatballs (~40g each)")
 - calories_kcal: calculate from your estimated weight using realistic calorie density for that food
+
+## REQUIRED JSON SCHEMA — use these EXACT field names, no others
+{
+  "detected_foods": [
+    {
+      "name": "<food name in the requested language — ALWAYS this key, NEVER name_tr or similar>",
+      "name_en": "<English name for database lookup>",
+      "count": <int>,
+      "size_category": "small|medium|large|extra-large",
+      "plate_fill_percentage": <0-100>,
+      "estimated_weight_g": <float>,
+      "portion_description": "<count + size + food + weight>",
+      "confidence": <0.0-1.0>,
+      "preparation_method": "fried|grilled|boiled|baked|steamed|raw",
+      "is_beverage": <bool>,
+      "calories_kcal": <float>,
+      "protein_g": <float>,
+      "carbs_g": <float>,
+      "fat_g": <float>
+    }
+  ],
+  "image_quality": "excellent|good|fair|poor",
+  "is_food_image": <bool>,
+  "plate_visible": <bool>,
+  "reference_object_visible": <bool>,
+  "analysis_notes": "<caveats, max 500 chars>",
+  "overall_meal_type": "breakfast|lunch|dinner|snack"
+}
 """
 
 # ──────────────────────────────────────────────────────────────
@@ -84,7 +112,8 @@ def build_analysis_prompt(language: str = "tr") -> str:
         Formatted user prompt string.
     """
     lang_instruction = (
-        "Respond in Turkish. Use Turkish food names where possible, but include the English name in name_en for USDA database lookup."
+        'Respond in Turkish. Put the Turkish food name in the "name" field (do NOT invent a name_tr field) '
+        'and the English name in the "name_en" field for USDA database lookup.'
         if language == "tr"
         else "Respond in English."
     )
