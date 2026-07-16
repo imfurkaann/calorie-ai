@@ -79,13 +79,23 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────
     # AI CONFIGURATION
     # ──────────────────────────────────────────────────────────
-    AI_PRIMARY_MODEL: str = "gpt-4o"
-    AI_CHEAP_MODEL: str = "gpt-4o-mini"
-    AI_FALLBACK_MODEL: str = "gemini/gemini-1.5-pro"
-    AI_MAX_TOKENS: int = Field(default=1500, ge=100, le=4096)
+    # Cost-aware cascade: start with the mini model and escalate only when
+    # deterministic quality signals say the result is ambiguous or complex.
+    AI_PRIMARY_MODEL: str = "gpt-5.6-terra"
+    AI_CHEAP_MODEL: str = "gpt-5.4-mini"
+    AI_FALLBACK_MODEL: str = "gemini/gemini-3.5-flash"
+    AI_SECONDARY_FALLBACK_MODEL: Optional[str] = None
+    AI_MAX_TOKENS: int = Field(default=1200, ge=100, le=4096)
+    AI_CHEAP_INPUT_USD_PER_M: float = Field(default=0.75, ge=0)
+    AI_CHEAP_OUTPUT_USD_PER_M: float = Field(default=4.50, ge=0)
+    AI_PRIMARY_INPUT_USD_PER_M: float = Field(default=2.50, ge=0)
+    AI_PRIMARY_OUTPUT_USD_PER_M: float = Field(default=15.00, ge=0)
     AI_TEMPERATURE: float = Field(default=0.1, ge=0.0, le=1.0)
-    # Complexity confidence threshold — below this, use cheap model
-    AI_SIMPLE_FOOD_THRESHOLD: float = Field(default=0.75, ge=0.0, le=1.0)
+    AI_IMAGE_DETAIL: str = Field(default="high", pattern="^(low|high|auto)$")
+    AI_ESCALATION_ENABLED: bool = True
+    AI_IDENTIFICATION_ESCALATION_THRESHOLD: float = Field(default=0.72, ge=0.0, le=1.0)
+    AI_PORTION_ESCALATION_THRESHOLD: float = Field(default=0.55, ge=0.0, le=1.0)
+    AI_COMPLEX_ITEM_COUNT: int = Field(default=4, ge=2, le=20)
     AI_TIMEOUT_SECONDS: int = Field(default=30, ge=5, le=120)
     AI_MAX_RETRIES: int = Field(default=3, ge=1, le=10)
     AI_RETRY_DELAY_SECONDS: float = 2.0
@@ -103,7 +113,8 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────
     MAX_IMAGE_SIZE_MB: int = Field(default=10, ge=1, le=50)
     ALLOWED_IMAGE_TYPES: str = "jpeg,jpg,png,webp,heic,heif"
-    IMAGE_RESIZE_MAX_DIMENSION: int = Field(default=1024, ge=256, le=4096)
+    IMAGE_RESIZE_MAX_DIMENSION: int = Field(default=1536, ge=256, le=4096)
+    IMAGE_MAX_PIXELS: int = Field(default=25_000_000, ge=1_000_000, le=100_000_000)
     EXIF_STRIP_ENABLED: bool = True
 
     @property

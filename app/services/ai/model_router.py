@@ -1,18 +1,4 @@
-"""
-CaloriAI — AI Model Router
-============================
-Selects the optimal AI model for each analysis request.
-
-Strategy (revised for accuracy-first):
-- ALL food analysis → gpt-4o (vision accuracy is non-negotiable for portion estimation)
-- On rate limit / outage → Gemini 1.5 Pro (automatic LiteLLM fallback)
-
-Why no cheap model routing?
-Visual portion estimation (counting pieces, measuring fill %) requires the
-full reasoning capability of gpt-4o. gpt-4o-mini produces unreliable gramaj
-estimates which would defeat the entire purpose of the system.
-Cost is manageable (~$0.004/request) relative to the accuracy gain.
-"""
+"""Cost-aware model routing for food image analysis."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -24,11 +10,12 @@ logger = get_logger(__name__)
 
 
 class ModelTier(str, Enum):
-    PRIMARY = "primary"   # gpt-4o  — always used
-    FALLBACK = "fallback" # gemini/gemini-1.5-pro — auto fallback on outage
+    ECONOMY = "economy"
+    PRIMARY = "primary"
+    FALLBACK = "fallback"
 
 
-@dataclass
+@dataclass(frozen=True)
 class ModelSelection:
     model_name: str
     tier: ModelTier
@@ -38,14 +25,11 @@ class ModelSelection:
 
 
 class ModelRouter:
-    """
-    Determines the AI model for a given analysis request.
-    Always uses gpt-4o for accuracy; falls back to Gemini on provider outage.
-    """
+    """Starts economically and exposes an explicit quality escalation path."""
 
     def __init__(self):
+        self._economy_model = settings.AI_CHEAP_MODEL
         self._primary_model = settings.AI_PRIMARY_MODEL
-        self._fallback_model = settings.AI_FALLBACK_MODEL
 
     def select_model(
         self,
@@ -53,54 +37,44 @@ class ModelRouter:
         estimated_complexity: float = 0.5,
         force_primary: bool = False,
     ) -> ModelSelection:
-        """
-        Always returns the primary model (gpt-4o).
-        Parameters kept for API compatibility but complexity routing removed —
-        every food image deserves full vision model accuracy.
+        del estimated_complexity  # Complexity is measured from first-pass output, not file size.
+        if force_primary:
+            selection = ModelSelection(
+                model_name=self._primary_model,
+                tier=ModelTier.PRIMARY,
+                max_tokens=settings.AI_MAX_TOKENS,
+                temperature=settings.AI_TEMPERATURE,
+                reason="Escalated after deterministic quality checks.",
+            )
+        else:
+            selection = ModelSelection(
+                model_name=self._economy_model,
+                tier=ModelTier.ECONOMY,
+                max_tokens=settings.AI_MAX_TOKENS,
+                temperature=settings.AI_TEMPERATURE,
+                reason="Low-cost first pass; escalate only if quality checks fail.",
+            )
 
-        Args:
-            image_size_bytes: Size of the uploaded image (unused, kept for compat).
-            estimated_complexity: Unused — routing removed.
-            force_primary: Unused — always primary.
-
-        Returns:
-            ModelSelection with gpt-4o configuration.
-        """
         logger.debug(
             "model_selected",
-            model=self._primary_model,
-            reason="accuracy_first_routing",
+            model=selection.model_name,
+            tier=selection.tier.value,
             image_size_kb=image_size_bytes // 1024,
         )
-        return ModelSelection(
-            model_name=self._primary_model,
-            tier=ModelTier.PRIMARY,
-            max_tokens=settings.AI_MAX_TOKENS,
-            temperature=settings.AI_TEMPERATURE,
-            reason="gpt-4o selected for accurate visual portion estimation.",
-        )
+        return selection
 
-    def get_fallback_model(self) -> ModelSelection:
-        """
-        Returns the fallback model configuration.
-        Used automatically by LiteLLM when primary fails.
-        """
-        return ModelSelection(
-            model_name=self._fallback_model,
-            tier=ModelTier.FALLBACK,
-            max_tokens=settings.AI_MAX_TOKENS,
-            temperature=settings.AI_TEMPERATURE,
-            reason="Primary provider unavailable. Using Gemini fallback.",
-        )
+    def get_primary_model(self, image_size_bytes: int = 0) -> ModelSelection:
+        return self.select_model(image_size_bytes=image_size_bytes, force_primary=True)
 
     @property
     def fallback_models(self) -> list[str]:
-        """Ordered list of fallback models for LiteLLM configuration."""
-        fallbacks = [self._fallback_model]
-        if settings.ANTHROPIC_API_KEY:
-            fallbacks.append("claude-3-5-sonnet-20241022")
-        return fallbacks
+        """Return only configured providers for which credentials exist."""
+        models: list[str] = []
+        if settings.GEMINI_API_KEY and settings.AI_FALLBACK_MODEL:
+            models.append(settings.AI_FALLBACK_MODEL)
+        if settings.ANTHROPIC_API_KEY and settings.AI_SECONDARY_FALLBACK_MODEL:
+            models.append(settings.AI_SECONDARY_FALLBACK_MODEL)
+        return models
 
 
-# Module-level singleton
 model_router = ModelRouter()

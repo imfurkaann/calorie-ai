@@ -1,0 +1,1 @@
+{"id":"ornek-001","image":"images/ornek-001.jpg","language":"tr","meal_context":"Tabağın tamamı tüketildi","ground_truth":{"total_calories_kcal":615.0,"total_weight_g":430.0,"foods":[{"name":"ızgara tavuk","aliases":["grilled chicken","tavuk göğsü"]},{"name":"bulgur pilavı","aliases":["cooked bulgur"]},{"name":"salata","aliases":["salad"]}]}}

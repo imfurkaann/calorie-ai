@@ -1,152 +1,105 @@
 """
-CaloriAI — AI Structured Output Schemas
-=========================================
-Pydantic models that define the EXACT JSON structure
-the AI model must return. Using OpenAI's structured outputs
-feature ensures we never get malformed responses.
+Validated structured output for the vision stage.
 
-New fields added for visual portion estimation accuracy:
-- count: exact piece/unit count from the image
-- size_category: visual size classification (small/medium/large/extra-large)
-- plate_fill_percentage: % of plate area occupied by this item
+The vision model identifies visible foods and estimates portions. Nutrition values
+from the model are explicitly fallback data; authoritative database or label data
+must be preferred by the calculation stage.
 """
 
 from typing import List, Optional
-from pydantic import BaseModel, Field, AliasChoices
+
+from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 
 class AIDetectedFoodItem(BaseModel):
-    """
-    A single food item as parsed from the AI vision model response.
-    This is the raw AI output before USDA database enrichment.
-    """
+    """One food or beverage observed in the image."""
+
     name: str = Field(
         ...,
+        min_length=1,
+        max_length=160,
         validation_alias=AliasChoices("name", "food_name"),
-        description="Food name in the requested language",
     )
     name_en: Optional[str] = Field(
         None,
+        max_length=160,
         validation_alias=AliasChoices("name_en", "food_name_en"),
-        description="English name for USDA lookup (always provide if possible)",
+        description="Specific English database query including cooked/raw state when visible.",
     )
-
-    # ── Visual Portion Fields (NEW) ────────────────────────────
-    count: Optional[int] = Field(
-        None,
-        ge=0,
-        description=(
-            "Exact number of countable units visible (e.g. 2 meatballs, 3 shrimp). "
-            "Use 1 for non-countable items like rice, soup, salad."
-        ),
-    )
+    count: Optional[int] = Field(None, ge=1, le=100)
     size_category: Optional[str] = Field(
         None,
-        description=(
-            "Visual size classification: 'small', 'medium', 'large', or 'extra-large'. "
-            "Assessed relative to the reference objects in the image."
-        ),
+        pattern="^(small|medium|large|extra-large)$",
     )
-    plate_fill_percentage: Optional[float] = Field(
-        None,
-        ge=0.0,
-        le=100.0,
-        description=(
-            "Estimated percentage of the plate/bowl surface area occupied by this item. "
-            "Helps cross-validate weight estimates. E.g. 1 tbsp rice on dinner plate ≈ 5%."
-        ),
-    )
-    # ───────────────────────────────────────────────────────────
-
+    plate_fill_percentage: Optional[float] = Field(None, ge=0.0, le=100.0)
     estimated_weight_g: Optional[float] = Field(
         None,
         validation_alias=AliasChoices("estimated_weight_g", "estimated_weight"),
-        ge=0,
-        description=(
-            "Estimated total weight in grams derived from visual count × size category. "
-            "MUST be based on actual visual evidence, not textbook serving sizes."
-        ),
+        gt=0,
+        le=10_000,
     )
+    estimated_weight_min_g: Optional[float] = Field(None, gt=0, le=10_000)
+    estimated_weight_max_g: Optional[float] = Field(None, gt=0, le=10_000)
     portion_description: str = Field(
         "",
+        max_length=300,
         validation_alias=AliasChoices("portion_description", "portion"),
-        description=(
-            "Human-readable portion description including count and size. "
-            "Format: '[count] [size] [food] (~[weight_per_unit]g each)'. "
-            "E.g. '2 medium meatballs (~40g each)' or '1 heaping tablespoon rice (~45g)'."
-        ),
     )
+    identification_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    portion_confidence: float = Field(default=0.4, ge=0.0, le=1.0)
     confidence: float = Field(
-        1.0,
+        default=0.5,
         ge=0.0,
         le=1.0,
-        description="AI confidence in identifying AND correctly portioning this food item (0-1).",
+        description="Backward-compatible overall confidence; never used alone as an error bound.",
     )
-    preparation_method: Optional[str] = Field(
-        None,
-        description="Cooking method if detectable: 'fried', 'grilled', 'boiled', 'baked', 'steamed', 'raw'",
+    preparation_method: Optional[str] = Field(None, max_length=80)
+    is_beverage: bool = False
+    portion_method: str = Field(
+        default="unknown",
+        pattern="^(counted_units|reference_object|container_volume|visual_only|nutrition_label|user_provided|unknown)$",
     )
-    is_beverage: bool = Field(
-        default=False,
-        validation_alias=AliasChoices("is_beverage", "beverage"),
-        description="True if this item is a drink",
-    )
+    hidden_ingredients_possible: bool = True
+    visible_ingredients: List[str] = Field(default_factory=list, max_length=30)
 
-    # ── AI Fallback Nutrition Estimates ───────────────────────
-    calories_kcal: Optional[float] = Field(
-        None,
-        ge=0,
-        description="AI estimated total calories for the estimated_weight_g portion",
-    )
-    protein_g: Optional[float] = Field(
-        None,
-        ge=0,
-        description="AI estimated protein in grams for the portion",
-    )
-    carbs_g: Optional[float] = Field(
-        None,
-        ge=0,
-        description="AI estimated carbohydrates in grams for the portion",
-    )
-    fat_g: Optional[float] = Field(
-        None,
-        ge=0,
-        description="AI estimated fat in grams for the portion",
-    )
+    # Total nutrition for the estimated visible portion. These values are used
+    # only when no sufficiently strong database match exists.
+    calories_kcal: Optional[float] = Field(None, ge=0, le=20_000)
+    protein_g: Optional[float] = Field(None, ge=0, le=2_000)
+    carbs_g: Optional[float] = Field(None, ge=0, le=2_000)
+    fat_g: Optional[float] = Field(None, ge=0, le=2_000)
+
+    @model_validator(mode="after")
+    def validate_weight_range(self):
+        if self.estimated_weight_g is not None:
+            if self.estimated_weight_min_g is not None and self.estimated_weight_min_g > self.estimated_weight_g:
+                raise ValueError("estimated_weight_min_g cannot exceed estimated_weight_g")
+            if self.estimated_weight_max_g is not None and self.estimated_weight_max_g < self.estimated_weight_g:
+                raise ValueError("estimated_weight_max_g cannot be below estimated_weight_g")
+        if (
+            self.estimated_weight_min_g is not None
+            and self.estimated_weight_max_g is not None
+            and self.estimated_weight_min_g > self.estimated_weight_max_g
+        ):
+            raise ValueError("estimated weight range is inverted")
+        return self
 
 
 class AIImageAnalysis(BaseModel):
-    """
-    Complete structured output from the AI vision analysis.
-    This schema is enforced via OpenAI Structured Outputs.
-    """
-    detected_foods: List[AIDetectedFoodItem] = Field(
-        default_factory=list,
-        description="All food and beverage items visible in the image, each with visual portion estimates",
+    """Complete, validated output of the vision stage."""
+
+    detected_foods: List[AIDetectedFoodItem] = Field(default_factory=list, max_length=40)
+    input_type: str = Field(
+        default="plated_food",
+        pattern="^(plated_food|packaged_food|nutrition_label|menu_or_receipt|recipe|ingredient|non_food|unclear)$",
     )
-    image_quality: str = Field(
-        default="good",
-        pattern="^(excellent|good|fair|poor)$",
-        description="Assessment of image quality for analysis confidence",
-    )
-    is_food_image: bool = Field(
-        default=True,
-        description="False if the image does not contain food",
-    )
-    plate_visible: bool = Field(
-        default=True,
-        description="Whether a plate/bowl is visible — enables plate-edge based portion estimation",
-    )
-    reference_object_visible: bool = Field(
-        default=False,
-        description="True if a reference object (fork, spoon, hand, glass) is visible for scale",
-    )
-    analysis_notes: Optional[str] = Field(
-        None,
-        max_length=500,
-        description="Important caveats about this analysis: estimation confidence, missing references, etc.",
-    )
-    overall_meal_type: Optional[str] = Field(
-        None,
-        description="Detected meal type: 'breakfast', 'lunch', 'dinner', 'snack'",
-    )
+    scene_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    image_quality: str = Field(default="good", pattern="^(excellent|good|fair|poor)$")
+    is_food_image: bool = True
+    plate_visible: bool = True
+    reference_object_visible: bool = False
+    reference_object_type: Optional[str] = Field(None, max_length=80)
+    needs_user_input: bool = False
+    clarifying_questions: List[str] = Field(default_factory=list, max_length=3)
+    analysis_notes: Optional[str] = Field(None, max_length=700)
+    overall_meal_type: Optional[str] = Field(None, max_length=80)

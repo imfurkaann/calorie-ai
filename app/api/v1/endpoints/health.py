@@ -17,7 +17,7 @@ from app.schemas.analysis import HealthCheckResponse, ServiceHealth
 logger = get_logger(__name__)
 router = APIRouter(prefix="/health", tags=["Health"])
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 
 
 @router.get(

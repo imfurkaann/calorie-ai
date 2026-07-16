@@ -8,6 +8,7 @@ from PIL import Image
 
 from app.services.image.processor import ImageProcessor, _detect_mime_from_bytes
 from app.core.exceptions import ImageValidationError
+from app.core.config import settings
 
 
 def create_test_jpeg(width=400, height=300) -> bytes:
@@ -85,7 +86,7 @@ class TestImageProcessor:
 
         # Check output is smaller
         output_img = Image.open(io.BytesIO(processed))
-        assert max(output_img.width, output_img.height) <= 1024
+        assert max(output_img.width, output_img.height) <= settings.IMAGE_RESIZE_MAX_DIMENSION
 
     def test_exif_is_stripped(self):
         """Processed images should have no EXIF metadata."""

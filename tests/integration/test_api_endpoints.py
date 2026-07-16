@@ -53,3 +53,20 @@ async def test_task_not_found_returns_404(client):
     assert response.status_code == 404
     data = response.json()
     assert "error" in data or "detail" in data
+
+
+@pytest.mark.asyncio
+async def test_analyze_endpoint_rejects_invalid_language(client):
+    response = await client.post(
+        "/api/v1/analyze",
+        data={"language": "de"},
+        files={"image": ("tiny.jpg", b"tiny", "image/jpeg")},
+    )
+    assert response.status_code == 422
+    assert "language" in response.json()["error"]["message"]
+
+
+@pytest.mark.asyncio
+async def test_demo_does_not_replace_machine_readable_root(client):
+    root = await client.get("/")
+    assert root.headers["content-type"].startswith("application/json")

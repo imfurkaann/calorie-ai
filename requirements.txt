@@ -14,11 +14,12 @@ alembic==1.15.2
 
 # ===== AI PROVIDERS (LiteLLM Gateway) =====
 litellm==1.72.6
-openai==1.82.1
-google-generativeai==0.8.5
+openai==2.45.0
+google-genai==2.12.0
 
 # ===== IMAGE PROCESSING =====
 Pillow==11.2.1
+pillow-heif==1.4.0
 python-magic-bin==0.4.14; sys_platform == "win32"
 python-magic==0.4.27; sys_platform != "win32"
 imagehash==4.3.1
@@ -27,8 +28,8 @@ imagehash==4.3.1
 httpx==0.28.1
 
 # ===== CONFIGURATION & VALIDATION =====
-pydantic==2.11.5
-pydantic-settings==2.9.1
+pydantic==2.12.5
+pydantic-settings==2.12.0
 python-dotenv==1.1.0
 
 # ===== SECURITY & AUTH =====
